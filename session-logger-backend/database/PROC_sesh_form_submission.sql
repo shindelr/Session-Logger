@@ -22,7 +22,7 @@ CREATE PROCEDURE dbo.session_data
     @Rating int,
 
     -- User
-    @Username varchar(150) = Null,
+    @Username varchar(150) = 'roshindelman',
 
     -- Temps
     @ATemp float,
@@ -41,9 +41,11 @@ CREATE PROCEDURE dbo.session_data
     @GustSpeed float,
 
     -- Tide parameters not implemented yet.
-    @TideIncoming Bit = Null,
-    @TideMaxHeight float = Null,
-    @TideMinHeight float = Null
+    @TideIncoming Bit,
+    @TideMaxHeight float,
+    @TideMinHeight float,
+    @TideMedianHeight float
+
 AS
 BEGIN
     -- Declare variables to hold the IDs of the entities we are inserting
@@ -58,9 +60,8 @@ BEGIN
     values (@MeanWaveDir, @MeanWaveDirCard, @MeanWaveHeight, @DomPeriod)
     set @SwellID = SCOPE_IDENTITY()
 
-    -- Should insert all Nulls into tides for now
-    insert into dbo.Tide (Incoming, MaximumHeight, MinimumHeight)
-    values(@TideIncoming, @TideMaxHeight, @TideMinHeight)
+    insert into dbo.Tide (Incoming, MaximumHeight, MinimumHeight, MedianHeight)
+    values(@TideIncoming, @TideMaxHeight, @TideMinHeight, @TideMedianHeight)
     set @TideID = SCOPE_IDENTITY()
 
     insert into dbo.Wind (MeanWindDir, MeanWindDirCardinal, MeanWindSpeed, GustSpeed)

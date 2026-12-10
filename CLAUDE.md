@@ -41,8 +41,9 @@ Frontend: React 18 + react-router + Bootstrap (not shadcn). Pages in `src/pages`
 
 `spectral.py` is unfinished wavespectra exploration (wavespectra not in requirements). `misc/archive/` holds deprecated code.
 
-## Deployment
+## Local dev
 
-Both GitHub Actions workflows deploy on push to `main`:
-- Frontend → Azure Static Web Apps, `app_location` points at `session-logger-frontend/dist`, which isn't committed, and the workflow has no build step.
-- Backend → Azure App Service "Session-Logger" (Python 3.12). The workflow runs `pip install -r requirements.txt` from repo root, not the backend dir.
+- `docker build -t session-logger . && docker run --rm -p 5001:5001 -p 5173:5173 --env-file session-logger-backend/.env session-logger` runs backend and frontend in one container. Single Dockerfile only; no docker compose.
+- Supabase local stack: `npx supabase start` / `npx supabase stop` (config in `supabase/config.jsonc`, Studio on :54323).
+
+No CI/CD or deployment currently. Azure workflows were removed; migrating DB to Supabase Postgres.

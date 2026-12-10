@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Start Supabase local stack, then backend + frontend in one container.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+docker info >/dev/null 2>&1 || { echo "Docker not running. Start Docker Desktop."; exit 1; }
+
+npx --yes supabase start
+docker build -t session-logger .
+
+env_args=()
+[[ -f session-logger-backend/.env ]] && env_args=(--env-file session-logger-backend/.env)
+
+echo "App: http://localhost:5173  API: http://localhost:5001  Supabase Studio: http://localhost:54323"
+docker run --rm -it \
+  -p 5001:5001 -p 5173:5173 \
+  --add-host=host.docker.internal:host-gateway \
+  -v "$PWD/session-logger-frontend/src:/app/session-logger-frontend/src" \
+  -v "$PWD/session-logger-backend/src:/app/session-logger-backend/src" \
+  ${env_args[@]+"${env_args[@]}"} \
+  session-logger

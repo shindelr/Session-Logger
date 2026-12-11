@@ -45,13 +45,13 @@ React is the view, so the backend returns only JSON. Services and clients are ex
 
 Planned layout of `session-logger-backend/src/`:
 
-| Path | Role | Status |
+| Path | Role |
 |---|---|---|
-| `main.py` | FastAPI app, registers routers | Started |
-| `db.py` | Async engine and session dependency | Done |
-| `models/` | SQLModel tables and input validation | Done |
+| `main.py` | FastAPI app, registers routers | 
+| `db.py` | Async engine and session dependency | 
+| `models/` | SQLModel tables and input validation | 
 | `seed/` | Starter stations and spots | Done |
-| `services/` | Log a session: fetch conditions, build the record, save it | Planned |
-| `clients/` | Fetch and parse NDBC and CO-OPS data | Planned |
-| `routers/` | Validate requests, call a service, return JSON | Planned |
-| `units.py` | Unit conversion | Planned |
+| `services/` | Log a session: fetch conditions, build the record, save it | 
+| `clients/` | Fetch and parse NDBC and CO-OPS data | 
+| `routers/` | Validate requests, call a service, return JSON | 
+| `units.py` | Unit conversion | 

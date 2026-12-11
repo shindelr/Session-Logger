@@ -1,0 +1,4 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/session-logger-backend/.venv/bin/python",
+  "python.analysis.extraPaths": ["session-logger-backend/src"]
+}

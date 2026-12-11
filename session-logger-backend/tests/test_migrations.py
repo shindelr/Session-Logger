@@ -8,7 +8,7 @@ from sqlalchemy import Connection, MetaData, NullPool, inspect
 from sqlalchemy.ext.asyncio import create_async_engine
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
-APP_TABLES = {"stations", "locations", "sessions"}
+APP_TABLES = {"stations", "locations", "sessions", "session_readings"}
 
 
 async def run_on_test_db[T](fn: Callable[[Connection], T]) -> T:

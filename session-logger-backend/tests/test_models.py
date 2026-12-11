@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import UTC, datetime
 
 import pytest
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -55,21 +55,14 @@ async def test_location_links_to_its_three_stations(db_session: AsyncSession) ->
 
 
 @pytest.mark.asyncio
-async def test_session_saves_with_conditions(db_session: AsyncSession) -> None:
+async def test_session_saves(db_session: AsyncSession) -> None:
     from models import SurfSession
 
     surf = SurfSession(
         location_id=await save_agate_beach(db_session),
-        date=date(2026, 12, 10),
-        time_in=time(14, 0),
-        time_out=time(15, 30),
+        started_at=datetime(2026, 12, 10, 22, 0, tzinfo=UTC),
+        ended_at=datetime(2026, 12, 10, 23, 30, tzinfo=UTC),
         rating=4,
-        wave_height=14.4,
-        wind_dir=270,
-        wind_dir_cardinal="W",
-        water_temp=57.2,
-        tide_incoming=True,
-        tide_median=6.1,
     )
     expected = surf.model_dump(exclude={"id"})
     db_session.add(surf)
@@ -81,28 +74,3 @@ async def test_session_saves_with_conditions(db_session: AsyncSession) -> None:
     saved = await db_session.get_one(SurfSession, surf_id)
 
     assert saved.model_dump(exclude={"id"}) == expected
-
-
-@pytest.mark.asyncio
-async def test_session_saves_without_conditions(db_session: AsyncSession) -> None:
-    from models import SurfSession
-
-    surf = SurfSession(
-        location_id=await save_agate_beach(db_session),
-        date=date(2026, 12, 10),
-        time_in=time(14, 0),
-        time_out=time(15, 30),
-        rating=4,
-    )
-    db_session.add(surf)
-    await db_session.flush()
-    surf_id = surf.id
-    await db_session.commit()
-    db_session.expunge_all()
-
-    saved = await db_session.get_one(SurfSession, surf_id)
-
-    assert saved.rating == 4
-    assert saved.wave_height is None
-    assert saved.water_temp is None
-    assert saved.tide_median is None

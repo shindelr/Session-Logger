@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -16,12 +16,15 @@ FORM: dict[str, object] = {
 
 def test_valid_form_becomes_table_row() -> None:
     form = SurfSessionCreate.model_validate(FORM)
+    window = {
+        "started_at": datetime(2026, 12, 10, 22, 0, tzinfo=UTC),
+        "ended_at": datetime(2026, 12, 10, 23, 30, tzinfo=UTC),
+    }
 
-    surf = SurfSession.model_validate(form, update={"wave_height": 14.4})
+    surf = SurfSession.model_validate(form, update=window)
 
-    assert surf.date == date(2026, 12, 10)
+    assert surf.started_at == window["started_at"]
     assert surf.rating == 4
-    assert surf.wave_height == 14.4
 
 
 def test_non_numeric_rating_is_rejected() -> None:

@@ -17,6 +17,7 @@ dependencies = [
     "sqlmodel>=0.0.50",
     "asyncpg>=0.32.0",
     "sqlalchemy[asyncio]>=2.1.10",
+    "alembic>=1.20.1",
 ]
 
 [dependency-groups]

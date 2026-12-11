@@ -46,7 +46,7 @@ React is the view, so the backend returns only JSON. Services and clients are ex
 Planned layout of `session-logger-backend/src/`:
 
 | Path | Role |
-|---|---|---|
+|---|---|
 | `main.py` | FastAPI app, registers routers | 
 | `db.py` | Async engine and session dependency | 
 | `models/` | SQLModel tables and input validation | 

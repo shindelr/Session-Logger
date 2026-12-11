@@ -59,16 +59,19 @@ def clients() -> dict[str, StubClient]:
 
 @pytest_asyncio.fixture
 async def form(db_session: AsyncSession) -> SurfSessionCreate:
-    """Session at a seeded spot, crossing midnight UTC."""
+    """Session at a spot in Hawaii, crossing midnight UTC."""
     await seed(db_session)
-    query = select(Location.id).where(Location.spot_name == SPOT["spot_name"])
-    location_id = (await db_session.exec(query)).one()
-    assert location_id is not None
+    query = select(Location).where(Location.spot_name == SPOT["spot_name"])
+    spot = (await db_session.exec(query)).one()
+    assert spot.id is not None
+    location_id = spot.id
+    spot.lat, spot.long = 21.665, -158.053  # moved, so a hardcoded Pacific timezone fails
+    await db_session.commit()
     return SurfSessionCreate(
         location_id=location_id,
         date=date(2026, 12, 10),
-        time_in=time(15, 30),
-        time_out=time(17, 0),
+        time_in=time(13, 30),
+        time_out=time(15, 0),
         rating=4,
         notes="Clean",
     )
@@ -98,7 +101,7 @@ async def test_session_saves_with_station_conditions(
 async def test_stations_go_to_the_right_client(
     db_session: AsyncSession, form: SurfSessionCreate, clients: dict[str, StubClient]
 ) -> None:
-    """Station.api picks the client, which gets the Pacific window as aware datetimes."""
+    """Station.api picks the client, which gets the window in the spot's timezone."""
     from services.log_session import log_session
 
     await log_session(form, db_session, clients)

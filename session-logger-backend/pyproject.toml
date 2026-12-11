@@ -18,6 +18,7 @@ dependencies = [
     "asyncpg>=0.32.0",
     "sqlalchemy[asyncio]>=2.1.10",
     "alembic>=1.20.1",
+    "timezonefinder>=9.2.0",
 ]
 
 [dependency-groups]

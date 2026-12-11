@@ -7,7 +7,7 @@ from models import Location, Station
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-SEED_DATA = json.loads((Path(__file__).parents[1] / "src" / "seed.json").read_text())
+SEED_DATA = json.loads((Path(__file__).parents[1] / "src" / "seed" / "seed.json").read_text())
 
 
 async def read_db(session: AsyncSession) -> dict[str, list[dict[str, Any]]]:
@@ -35,7 +35,7 @@ async def read_db(session: AsyncSession) -> dict[str, list[dict[str, Any]]]:
 @pytest.mark.asyncio
 async def test_seed_saves_stations_and_spots(db_session: AsyncSession) -> None:
     """The database matches seed.json, including each spot's stations."""
-    from seed import seed
+    from seed.seed import seed
 
     await seed(db_session)
 
@@ -45,7 +45,7 @@ async def test_seed_saves_stations_and_spots(db_session: AsyncSession) -> None:
 @pytest.mark.asyncio
 async def test_seed_twice_creates_no_duplicates(db_session: AsyncSession) -> None:
     """Running the seed again adds no rows."""
-    from seed import seed
+    from seed.seed import seed
 
     await seed(db_session)
     await seed(db_session)
@@ -56,7 +56,7 @@ async def test_seed_twice_creates_no_duplicates(db_session: AsyncSession) -> Non
 @pytest.mark.asyncio
 async def test_seed_updates_changed_spot(db_session: AsyncSession) -> None:
     """Reseeding restores a spot that differs from seed.json."""
-    from seed import seed
+    from seed.seed import seed
 
     await seed(db_session)
     spot = (await db_session.exec(select(Location))).first()

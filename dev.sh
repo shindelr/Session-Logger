@@ -18,4 +18,5 @@ docker run --rm -it \
   -v "$PWD/session-logger-frontend/src:/app/session-logger-frontend/src" \
   -v "$PWD/session-logger-backend/src:/app/session-logger-backend/src" \
   ${env_args[@]+"${env_args[@]}"} \
+  -e DATABASE_URL=postgresql+asyncpg://postgres:postgres@host.docker.internal:54322/postgres \
   session-logger

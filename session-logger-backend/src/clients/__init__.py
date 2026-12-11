@@ -3,10 +3,10 @@
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 
-from models import Conditions
+from models import Reading
 
 # Called with (station_id, start, end).
-type Client = Callable[[str, datetime, datetime], Awaitable[Conditions]]
+type Client = Callable[[str, datetime, datetime], Awaitable[list[Reading]]]
 
 
 class StationUnavailable(Exception):

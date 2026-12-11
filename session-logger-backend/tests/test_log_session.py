@@ -1,12 +1,11 @@
 import json
 from datetime import UTC, date, datetime, time
-from typing import Any
 
 import pytest
 import pytest_asyncio
-from models import Conditions, Location, SurfSession, SurfSessionCreate
+from models import Location, Reading, SessionReading, Station, SurfSession, SurfSessionCreate
 from seed.seed import SEED_FILE, seed
-from sqlmodel import select
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 SPOT = json.loads(SEED_FILE.read_text())["locations"][0]
@@ -14,26 +13,40 @@ SWELL_STATION, TEMP_STATION, TIDE_STATION = (
     SPOT[key] for key in ("swell_and_wind_station", "temp_station", "tide_station")
 )
 
-SWELL_AND_WIND: dict[str, Any] = {
-    "wave_height": 8.2,
-    "dominant_period": 12.0,
-    "wave_dir": 290,
-    "wave_dir_cardinal": "W",
-    "wind_speed": 10.5,
-    "gust_speed": 14.1,
-    "wind_dir": 180,
-    "wind_dir_cardinal": "S",
-}
-TEMPS: dict[str, Any] = {"air_temp": 51.3, "water_temp": 53.6}
-TIDE: dict[str, Any] = {"tide_incoming": True, "tide_max": 7.4, "tide_min": 5.2, "tide_median": 6.3}
+START = datetime(2026, 12, 10, 23, 30, tzinfo=UTC)
+MIDDLE = datetime(2026, 12, 11, 0, 10, tzinfo=UTC)
+END = datetime(2026, 12, 11, 1, 0, tzinfo=UTC)
 
-# Both buoys also report readings that belong to the other one's role.
 READINGS = {
-    SWELL_STATION: Conditions(**SWELL_AND_WIND, air_temp=-1.0, water_temp=-1.0),
-    TEMP_STATION: Conditions(**TEMPS, wave_height=-1.0, wind_speed=-1.0),
-    TIDE_STATION: Conditions(**TIDE),
+    SWELL_STATION: [
+        Reading(
+            time=START,
+            wave_height=8.0,
+            dominant_period=12.0,
+            wave_dir=340,
+            wind_speed=4.0,
+            gust_speed=6.0,
+            wind_dir=90,
+        ),
+        Reading(
+            time=END,
+            wave_height=9.0,
+            wave_dir=2,
+            wind_speed=8.0,
+            gust_speed=10.0,
+            wind_dir=300,
+        ),
+    ],
+    TEMP_STATION: [
+        Reading(time=START, air_temp=50.0, water_temp=54.0),
+        Reading(time=END, air_temp=52.0, water_temp=55.0),
+    ],
+    TIDE_STATION: [
+        Reading(time=START, water_level=5.0),
+        Reading(time=MIDDLE, water_level=5.5),
+        Reading(time=END, water_level=7.0),
+    ],
 }
-
 
 class StubClient:
     """Returns canned readings and records its calls."""
@@ -42,7 +55,7 @@ class StubClient:
         self.down = False
         self.calls: set[tuple[str, datetime, datetime]] = set()
 
-    async def __call__(self, station_id: str, start: datetime, end: datetime) -> Conditions:
+    async def __call__(self, station_id: str, start: datetime, end: datetime) -> list[Reading]:
         from clients import StationUnavailable
 
         self.calls.add((station_id, start, end))
@@ -59,7 +72,7 @@ def clients() -> dict[str, StubClient]:
 
 @pytest_asyncio.fixture
 async def form(db_session: AsyncSession) -> SurfSessionCreate:
-    """Session at a spot in Hawaii, crossing midnight UTC."""
+    """Session from START to END, in local time at a spot in Hawaii."""
     await seed(db_session)
     query = select(Location).where(Location.spot_name == SPOT["spot_name"])
     spot = (await db_session.exec(query)).one()
@@ -77,11 +90,25 @@ async def form(db_session: AsyncSession) -> SurfSessionCreate:
     )
 
 
+async def saved_readings(db_session: AsyncSession, surf: SurfSession) -> dict[str, list[Reading]]:
+    """The session's readings in time order, in the shape of READINGS."""
+    query = (
+        select(Station.station_id, SessionReading)
+        .join(SessionReading)
+        .where(SessionReading.session_id == surf.id)
+        .order_by(col(SessionReading.time))
+    )
+    saved: dict[str, list[Reading]] = {}
+    for station_id, row in (await db_session.exec(query)).all():
+        saved.setdefault(station_id, []).append(Reading.model_validate(row.model_dump()))
+    return saved
+
+
 @pytest.mark.asyncio
-async def test_session_saves_with_station_conditions(
+async def test_session_saves_in_utc(
     db_session: AsyncSession, form: SurfSessionCreate, clients: dict[str, StubClient]
 ) -> None:
-    """The saved row has the form plus each station's own readings."""
+    """The saved row has the form, with its local times in UTC."""
     from services.log_session import log_session
 
     await log_session(form, db_session, clients)
@@ -89,10 +116,9 @@ async def test_session_saves_with_station_conditions(
     await db_session.rollback()  # discard anything not committed
     saved = (await db_session.exec(select(SurfSession))).one()
     assert saved.model_dump(exclude={"id", "user_id"}) == {
-        **form.model_dump(),
-        **SWELL_AND_WIND,
-        **TEMPS,
-        **TIDE,
+        **form.model_dump(exclude={"date", "time_in", "time_out"}),
+        "started_at": START,
+        "ended_at": END,
         "needs_backfill": False,
     }
 
@@ -101,21 +127,34 @@ async def test_session_saves_with_station_conditions(
 async def test_stations_go_to_the_right_client(
     db_session: AsyncSession, form: SurfSessionCreate, clients: dict[str, StubClient]
 ) -> None:
-    """Station.api picks the client, which gets the window in the spot's timezone."""
+    """Station.api picks the client, which gets the session window."""
     from services.log_session import log_session
 
     await log_session(form, db_session, clients)
 
-    window = (datetime(2026, 12, 10, 23, 30, tzinfo=UTC), datetime(2026, 12, 11, 1, 0, tzinfo=UTC))
-    assert clients["ndbc"].calls == {(SWELL_STATION, *window), (TEMP_STATION, *window)}
-    assert clients["coops"].calls == {(TIDE_STATION, *window)}
+    assert clients["ndbc"].calls == {(SWELL_STATION, START, END), (TEMP_STATION, START, END)}
+    assert clients["coops"].calls == {(TIDE_STATION, START, END)}
+
+
+@pytest.mark.asyncio
+async def test_every_reading_is_saved(
+    db_session: AsyncSession, form: SurfSessionCreate, clients: dict[str, StubClient]
+) -> None:
+    """Swell, wind, temperature and tide readings are kept for each station."""
+    from services.log_session import log_session
+
+    await log_session(form, db_session, clients)
+
+    await db_session.rollback()  # discard anything not committed
+    surf = (await db_session.exec(select(SurfSession))).one()
+    assert await saved_readings(db_session, surf) == READINGS
 
 
 @pytest.mark.asyncio
 async def test_session_saves_when_an_api_is_down(
     db_session: AsyncSession, form: SurfSessionCreate, clients: dict[str, StubClient]
 ) -> None:
-    """Failed readings are null, the rest are kept, and the row is flagged for backfill."""
+    """The other stations' readings are kept and the session is flagged for backfill."""
     from services.log_session import log_session
 
     clients["coops"].down = True
@@ -123,11 +162,8 @@ async def test_session_saves_when_an_api_is_down(
     await log_session(form, db_session, clients)
 
     await db_session.rollback()  # discard anything not committed
-    saved = (await db_session.exec(select(SurfSession))).one()
-    assert saved.model_dump(exclude={"id", "user_id"}) == {
-        **form.model_dump(),
-        **SWELL_AND_WIND,
-        **TEMPS,
-        **dict.fromkeys(TIDE),
-        "needs_backfill": True,
+    surf = (await db_session.exec(select(SurfSession))).one()
+    assert surf.needs_backfill
+    assert await saved_readings(db_session, surf) == {
+        station_id: READINGS[station_id] for station_id in (SWELL_STATION, TEMP_STATION)
     }

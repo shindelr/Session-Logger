@@ -24,6 +24,12 @@ No test suite exists yet in either half.
 
 - Frontend follows Bulletproof React guidelines (feature-based structure, strict typing, colocated components/hooks/api per feature).
 - Backend dependency management uses uv. Don't use pip directly.
+- Small PRs. Write failing happy-path tests first, and Robin reviews them before the implementation.
+- Prefer concise code.
+- No raw SQL, in tests too. Use SQLModel or SQLAlchemy Core.
+- Don't hardcode data in tests that has to be maintained in two places.
+- Short docstrings on tests. Run commands go in the root README, not in docstrings.
+- Don't end every reply by asking what to do next.
 
 ## Architecture
 

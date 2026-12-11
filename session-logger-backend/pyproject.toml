@@ -12,4 +12,16 @@ dependencies = [
     "requests==2.34.2",
     "python-dotenv",
     "xarray==2026.7.0",
+    "fastapi>=0.167.0",
+    "uvicorn>=0.56.0",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

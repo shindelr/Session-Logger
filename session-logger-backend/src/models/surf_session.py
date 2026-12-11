@@ -1,7 +1,7 @@
 import datetime as dt
 from uuid import UUID
 
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, SQLModel, false
 
 
 class SurfSessionCreate(SQLModel):
@@ -40,3 +40,6 @@ class SurfSession(SurfSessionCreate, table=True):
     tide_max: float | None = None
     tide_min: float | None = None
     tide_median: float | None = None
+
+    # True when a fetch failed, not when a station had no readings.
+    needs_backfill: bool = Field(default=False, sa_column_kwargs={"server_default": false()})

@@ -40,6 +40,7 @@ def empty_db() -> None:
 
 # Not async: Alembic's env.py calls asyncio.run(), which fails inside a running loop.
 def test_upgrade_creates_tables(empty_db: None) -> None:
+    """Upgrading an empty database creates the app tables."""
     from alembic import command
     from alembic.config import Config
 
@@ -49,6 +50,7 @@ def test_upgrade_creates_tables(empty_db: None) -> None:
 
 
 def test_downgrade_removes_tables(empty_db: None) -> None:
+    """Downgrading to base removes the app tables."""
     from alembic import command
     from alembic.config import Config
 

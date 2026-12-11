@@ -2,10 +2,11 @@
 
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Any
 
-# (station_id, start, end) -> averaged readings, keyed by SurfSession field name.
-type Client = Callable[[str, datetime, datetime], Awaitable[dict[str, Any]]]
+from models import Conditions
+
+# Called with (station_id, start, end).
+type Client = Callable[[str, datetime, datetime], Awaitable[Conditions]]
 
 
 class StationUnavailable(Exception):

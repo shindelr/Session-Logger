@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from models import Location, SurfSession, SurfSessionCreate
+from models import Conditions, Location, SurfSession, SurfSessionCreate
 from seed.seed import SEED_FILE, seed
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -14,7 +14,7 @@ SWELL_STATION, TEMP_STATION, TIDE_STATION = (
     SPOT[key] for key in ("swell_and_wind_station", "temp_station", "tide_station")
 )
 
-SWELL_AND_WIND = {
+SWELL_AND_WIND: dict[str, Any] = {
     "wave_height": 8.2,
     "dominant_period": 12.0,
     "wave_dir": 290,
@@ -24,14 +24,14 @@ SWELL_AND_WIND = {
     "wind_dir": 180,
     "wind_dir_cardinal": "S",
 }
-TEMPS = {"air_temp": 51.3, "water_temp": 53.6}
-TIDE = {"tide_incoming": True, "tide_max": 7.4, "tide_min": 5.2, "tide_median": 6.3}
+TEMPS: dict[str, Any] = {"air_temp": 51.3, "water_temp": 53.6}
+TIDE: dict[str, Any] = {"tide_incoming": True, "tide_max": 7.4, "tide_min": 5.2, "tide_median": 6.3}
 
 # Both buoys also report readings that belong to the other one's role.
-READINGS: dict[str, dict[str, Any]] = {
-    SWELL_STATION: {**SWELL_AND_WIND, "air_temp": -1.0, "water_temp": -1.0},
-    TEMP_STATION: {**TEMPS, "wave_height": -1.0, "wind_speed": -1.0},
-    TIDE_STATION: TIDE,
+READINGS = {
+    SWELL_STATION: Conditions(**SWELL_AND_WIND, air_temp=-1.0, water_temp=-1.0),
+    TEMP_STATION: Conditions(**TEMPS, wave_height=-1.0, wind_speed=-1.0),
+    TIDE_STATION: Conditions(**TIDE),
 }
 
 
@@ -42,7 +42,7 @@ class StubClient:
         self.down = False
         self.calls: set[tuple[str, datetime, datetime]] = set()
 
-    async def __call__(self, station_id: str, start: datetime, end: datetime) -> dict[str, Any]:
+    async def __call__(self, station_id: str, start: datetime, end: datetime) -> Conditions:
         from clients import StationUnavailable
 
         self.calls.add((station_id, start, end))

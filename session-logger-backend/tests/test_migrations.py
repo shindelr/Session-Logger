@@ -1,0 +1,62 @@
+import asyncio
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from conftest import TEST_DB_URL, ensure_test_db
+from sqlalchemy import Connection, MetaData, NullPool, inspect
+from sqlalchemy.ext.asyncio import create_async_engine
+
+ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
+APP_TABLES = {"stations", "locations", "sessions"}
+
+
+async def run_on_test_db[T](fn: Callable[[Connection], T]) -> T:
+    """Run a sync Core function on the test database."""
+    # NullPool: each asyncio.run() has its own loop, so connections can't be reused.
+    engine = create_async_engine(TEST_DB_URL, poolclass=NullPool)
+    async with engine.begin() as conn:
+        return await conn.run_sync(fn)
+
+
+def drop_all_tables(conn: Connection) -> None:
+    """Drop every table, including alembic_version."""
+    metadata = MetaData()
+    metadata.reflect(conn)
+    metadata.drop_all(conn)
+
+
+def list_tables(conn: Connection) -> set[str]:
+    """Table names in the database."""
+    return set(inspect(conn).get_table_names())
+
+
+@pytest.fixture
+def empty_db() -> None:
+    """Start with no tables."""
+    asyncio.run(ensure_test_db())
+    asyncio.run(run_on_test_db(drop_all_tables))
+
+
+# Not async: Alembic's env.py calls asyncio.run(), which fails inside a running loop.
+def test_upgrade_creates_tables(empty_db: None) -> None:
+    """Upgrading an empty database creates the app tables."""
+    from alembic import command
+    from alembic.config import Config
+
+    command.upgrade(Config(ALEMBIC_INI), "head")
+
+    assert APP_TABLES <= asyncio.run(run_on_test_db(list_tables))
+
+
+def test_downgrade_removes_tables(empty_db: None) -> None:
+    """Downgrading to base removes the app tables."""
+    from alembic import command
+    from alembic.config import Config
+
+    config = Config(ALEMBIC_INI)
+    command.upgrade(config, "head")
+
+    command.downgrade(config, "base")
+
+    assert APP_TABLES.isdisjoint(asyncio.run(run_on_test_db(list_tables)))

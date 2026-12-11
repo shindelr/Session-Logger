@@ -1,26 +1,23 @@
 import os
 from collections.abc import AsyncIterator
 
-import asyncpg
 import pytest_asyncio
+from sqlalchemy.util import greenlet_spawn
+from sqlalchemy_utils import create_database, database_exists
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-SERVER = "postgres:postgres@127.0.0.1:54322"
-TEST_DB = "session_logger_test"
+TEST_DB_URL = "postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/session_logger_test"
 
 # Set before db.py is imported so tests never touch the dev database.
-os.environ["DATABASE_URL"] = f"postgresql+asyncpg://{SERVER}/{TEST_DB}"
+os.environ["DATABASE_URL"] = TEST_DB_URL
 
 
 async def ensure_test_db() -> None:
     """Create the test database if missing."""
-    conn = await asyncpg.connect(f"postgresql://{SERVER}/postgres")
-    try:
-        if not await conn.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", TEST_DB):
-            await conn.execute(f"CREATE DATABASE {TEST_DB}")
-    finally:
-        await conn.close()
+    # greenlet_spawn lets these sync helpers use the asyncpg driver.
+    if not await greenlet_spawn(database_exists, TEST_DB_URL):
+        await greenlet_spawn(create_database, TEST_DB_URL)
 
 
 @pytest_asyncio.fixture

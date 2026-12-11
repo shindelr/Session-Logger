@@ -14,12 +14,16 @@ dependencies = [
     "xarray==2026.7.0",
     "fastapi>=0.167.0",
     "uvicorn>=0.56.0",
+    "sqlmodel>=0.0.50",
+    "asyncpg>=0.32.0",
+    "sqlalchemy[asyncio]>=2.1.10",
 ]
 
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
 ]
 
 [tool.pytest.ini_options]

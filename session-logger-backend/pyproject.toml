@@ -24,6 +24,7 @@ dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "sqlalchemy-utils>=0.43.0",
 ]
 
 [tool.pytest.ini_options]

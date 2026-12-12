@@ -3,22 +3,35 @@
 // and a submit button.
 
 import SelectMenu from "./SelectMenu";
-import TimeInput from "./timeInput";
+import TimeInput from "./TimeInput";
 import StarRater from "./StarRater";
 import SubmitButton from "./SubmitButton";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import DateInput from "./DateInput";
 
+interface Location {
+  id: number;
+  spot_name: string;
+}
+
+// Local YYYY-MM-DD. toISOString would shift evening dates to the next UTC day.
+const toLocalDate = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 const InputForm = () => {
-  const surfSpots: string[] = ["Agate Beach", "Otter Rock", "South Beach"];
+  const [locations, setLocations] = useState<Location[]>([]);
   //   State fields for the form
   const [spot, setSpot] = useState("");
   const [timeIn, setTimeIn] = useState("");
   const [timeOut, setTimeOut] = useState("");
   const [rating, setRating] = useState<null | number>(null);
   const [loadBool, setLoadBool] = useState(false);
-  const [date, setDate] = useState<Date | string>("");
+  const [date, setDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    axios.get<Location[]>("/api/locations").then((res) => setLocations(res.data));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,11 +39,11 @@ const InputForm = () => {
 
     // Store form data
     const formData = {
-      spot,
-      timeIn,
-      timeOut,
+      location_id: locations.find((l) => l.spot_name === spot)?.id,
+      date: date && toLocalDate(date),
+      time_in: timeIn,
+      time_out: timeOut,
       rating,
-      date
     };
 
     // Check to make sure the data was saved
@@ -38,17 +51,13 @@ const InputForm = () => {
 
     // Try to post the data to the backend
     try {
-      const response = await axios.post(
-        // "http://localhost:5001/session_form_submission",
-        "http://192.168.4.28:5001/session_form_submission",
-        formData
-      );
+      const response = await axios.post("/api/sessions", formData);
       console.log(response.data);
       setLoadBool(false);
-      alert(`Success! Posted: ${response.data.message}`);
+      alert("Session logged!");
     } catch (error) {
         if (axios.isAxiosError(error) && error.response) {
-          alert(`${error.response.data.message}`);
+          alert(JSON.stringify(error.response.data.detail));
           console.log("Error: " + error);
           setLoadBool(false);
         }
@@ -63,7 +72,7 @@ const InputForm = () => {
     setSpot("");
     setTimeIn("");
     setTimeOut("");
-    setDate("");
+    setDate(null);
     setRating(null);
   };
 
@@ -74,7 +83,7 @@ const InputForm = () => {
         <div id="spot-select-container">
           <label className="form-label"> Where'd ya surf?</label>
           <SelectMenu
-            itemsArray={surfSpots}
+            itemsArray={locations.map((l) => l.spot_name)}
             value={spot}
             onChange={(selectedSpot: string) => {
               setSpot(selectedSpot);
@@ -86,7 +95,7 @@ const InputForm = () => {
         <div id="date-input-container">
           <label className="form-label"> What day did you surf?</label>
           <DateInput
-            onChange={(selectedDate: Date) => {setDate(selectedDate)}}
+            onChange={setDate}
             selected={date}
           />
         </div>

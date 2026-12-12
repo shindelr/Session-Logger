@@ -9,7 +9,7 @@ interface Props {
 function Header({ children }: Props) {
   return (
     <div className="header">
-      <h1 className="page-title">{children}</h1>
+      <h1 className="px-4 py-2 text-3xl font-medium">{children}</h1>
     </div>
   );
 }

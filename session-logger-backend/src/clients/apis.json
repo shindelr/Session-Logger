@@ -11,5 +11,18 @@
       "ATMP": "air_temp",
       "WTMP": "water_temp"
     }
+  },
+  "coops": {
+    "url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter",
+    "params": {
+      "product": "water_level",
+      "datum": "MLLW",
+      "units": "metric",
+      "time_zone": "gmt",
+      "format": "json"
+    },
+    "fields": {
+      "v": "water_level"
+    }
   }
 }

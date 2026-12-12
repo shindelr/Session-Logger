@@ -1,15 +1,13 @@
 """NDBC realtime2 buoy client."""
 
-import json
 from datetime import UTC, datetime
-from pathlib import Path
 
 import httpx
 
-from clients import StationUnavailable
+from clients import APIS, StationUnavailable
 from models import Reading
 
-API = json.loads(Path(__file__).with_name("apis.json").read_text())["ndbc"]
+API = APIS["ndbc"]
 
 
 class NdbcClient:

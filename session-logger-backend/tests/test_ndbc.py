@@ -70,6 +70,18 @@ async def test_failed_request_raises_station_unavailable() -> None:
 
 
 @pytest.mark.asyncio
+async def test_unparseable_body_raises_station_unavailable() -> None:
+    """A bad body is a failed fetch, not a crash that loses the session."""
+    from clients import StationUnavailable
+    from clients.ndbc import NdbcClient
+
+    maintenance = httpx.MockTransport(lambda _: httpx.Response(200, text="<html>Down for maintenance</html>"))
+    async with httpx.AsyncClient(transport=maintenance) as http:
+        with pytest.raises(StationUnavailable):
+            await NdbcClient(http)("46050", START, END)
+
+
+@pytest.mark.asyncio
 async def test_unpublished_readings_raise_station_unavailable() -> None:
     """A session that ends after the newest row is retried later, not saved with partial data."""
     from clients import StationUnavailable

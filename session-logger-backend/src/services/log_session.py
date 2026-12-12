@@ -1,6 +1,7 @@
 """Log a surf session with its conditions."""
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 
@@ -9,6 +10,8 @@ from models import Location, Reading, SessionReading, Station, SurfSession, Surf
 from services.location_timezone import location_timezone
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+
+logger = logging.getLogger(__name__)
 
 
 async def log_session(
@@ -28,7 +31,9 @@ async def log_session(
     async def fetch(station: Station) -> list[Reading] | None:
         try:
             return await clients[station.api](station.station_id, start, end)
-        except StationUnavailable:
+        except StationUnavailable as e:
+            reason = str(e.__cause__ or e)  # the HTTP or parse error, when there is one
+            logger.warning("station unavailable", extra={"station_id": station.station_id, "api": station.api, "reason": reason})
             return None
 
     results = await asyncio.gather(*(fetch(station) for station in stations))

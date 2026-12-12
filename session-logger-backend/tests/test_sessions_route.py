@@ -5,11 +5,12 @@ from pathlib import Path
 import httpx
 import pytest
 import pytest_asyncio
+from sqlmodel import func, select
+from sqlmodel.ext.asyncio.session import AsyncSession
+
 from models import Location, SessionReading, Station, SurfSession
 from seed.seed import SEED_FILE, seed
 from services.location_timezone import location_timezone
-from sqlmodel import func, select
-from sqlmodel.ext.asyncio.session import AsyncSession
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SPOT = json.loads(SEED_FILE.read_text())["locations"][0]

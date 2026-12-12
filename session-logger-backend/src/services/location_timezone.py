@@ -2,8 +2,9 @@
 
 from zoneinfo import ZoneInfo
 
-from models import Location
 from timezonefinder import TimezoneFinder
+
+from models import Location
 
 finder = TimezoneFinder()
 

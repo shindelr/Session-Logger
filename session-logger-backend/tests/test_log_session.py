@@ -3,10 +3,18 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 import pytest_asyncio
-from models import Location, Reading, SessionReading, Station, SurfSession, SurfSessionCreate
-from seed.seed import SEED_FILE, seed
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+
+from models import (
+    Location,
+    Reading,
+    SessionReading,
+    Station,
+    SurfSession,
+    SurfSessionCreate,
+)
+from seed.seed import SEED_FILE, seed
 
 SPOT = json.loads(SEED_FILE.read_text())["locations"][0]
 SWELL_STATION, TEMP_STATION, TIDE_STATION = (

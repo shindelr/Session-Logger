@@ -3,6 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+
 from models import Reading
 
 FIXTURES = Path(__file__).parent / "fixtures"

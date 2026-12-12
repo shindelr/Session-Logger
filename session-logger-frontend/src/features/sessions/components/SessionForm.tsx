@@ -35,9 +35,15 @@ export const SessionForm = () => {
   const [locations, setLocations] = useState<Location[]>([]);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [locationsFailed, setLocationsFailed] = useState(false);
 
   useEffect(() => {
-    getLocations().then(setLocations);
+    getLocations()
+      .then(setLocations)
+      .catch((error: unknown) => {
+        console.error(error);
+        setLocationsFailed(true);
+      });
   }, []);
 
   const update = (change: Partial<FormState>) => setForm((prev) => ({ ...prev, ...change }));
@@ -89,6 +95,11 @@ export const SessionForm = () => {
                 ))}
               </SelectContent>
             </Select>
+            {locationsFailed && (
+              <p role="alert" className="text-sm text-destructive">
+                Couldn't load spots. Refresh to try again.
+              </p>
+            )}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="date">What day did you surf?</Label>

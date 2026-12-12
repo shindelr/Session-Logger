@@ -38,6 +38,11 @@ uv run pytest
 ```
 Tests use a separate `session_logger_test` database.
 
+Lint, from `session-logger-backend/`:
+```sh
+uv run ruff check --fix
+```
+
 From `session-logger-frontend/`:
 ```sh
 npm test

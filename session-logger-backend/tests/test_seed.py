@@ -3,9 +3,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from models import Location, Station
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+
+from models import Location, Station
 
 SEED_DATA = json.loads((Path(__file__).parents[1] / "src" / "seed" / "seed.json").read_text())
 

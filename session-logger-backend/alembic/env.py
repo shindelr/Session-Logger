@@ -3,12 +3,12 @@
 import asyncio
 from logging.config import fileConfig
 
-import models  # noqa: F401  (registers tables)
-from db import engine
 from sqlalchemy import Connection
 from sqlmodel import SQLModel
 
+import models  # noqa: F401  (registers tables)
 from alembic import context
+from db import engine
 
 if context.config.config_file_name:
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)

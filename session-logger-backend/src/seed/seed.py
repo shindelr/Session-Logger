@@ -4,10 +4,11 @@ import asyncio
 import json
 from pathlib import Path
 
-from db import engine
-from models import Location, Station
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
+
+from db import engine
+from models import Location, Station
 
 SEED_FILE = Path(__file__).with_name("seed.json")
 

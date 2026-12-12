@@ -1,9 +1,10 @@
 import httpx
 import pytest
-from models import Location
-from seed.seed import seed
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+
+from models import Location
+from seed.seed import seed
 
 
 @pytest.mark.asyncio

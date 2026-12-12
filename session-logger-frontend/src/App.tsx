@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router";
+import { Navigate, Routes, Route } from "react-router";
 
 // CSS
 import "./App.css";
@@ -9,22 +9,15 @@ import "bootstrap/dist/css/bootstrap.min.css";
 // Components/Pages
 import Header from "./components/Header";
 import LogNewSession from "./pages/LogNewSession";
-import Landing from "./pages/Landing";
-import NavBar from "./components/NavBar";
-import CreateAccountPage from "./pages/CreateAccount";
-import LogInPage from "./pages/LogIn";
 import NoMatchingRoute from "./pages/NoMatchingRoute";
 
 function App() {
   return (
     <>
       <Header>Session Logger</Header>
-      <NavBar />
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<Navigate to="/log-new-session" replace />} />
         <Route path="/log-new-session" element={<LogNewSession />} />
-        <Route path="/CreateAccount" element={<CreateAccountPage />} />
-        <Route path="/LogIn" element={<LogInPage />} />
         <Route path="*" element={<NoMatchingRoute />} />
       </Routes>
     </>

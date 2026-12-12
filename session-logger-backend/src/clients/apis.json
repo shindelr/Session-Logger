@@ -1,0 +1,15 @@
+{
+  "ndbc": {
+    "url": "https://www.ndbc.noaa.gov/data/realtime2/{}.txt",
+    "fields": {
+      "WVHT": "wave_height",
+      "DPD": "dominant_period",
+      "MWD": "wave_dir",
+      "WSPD": "wind_speed",
+      "GST": "gust_speed",
+      "WDIR": "wind_dir",
+      "ATMP": "air_temp",
+      "WTMP": "water_temp"
+    }
+  }
+}

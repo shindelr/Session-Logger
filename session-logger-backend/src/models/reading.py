@@ -4,7 +4,7 @@ from sqlmodel import DateTime, Field, SQLModel
 
 
 class Reading(SQLModel):
-    """One station's values at one time (ft, mph, degF, sec)."""
+    """One station's values at one time (m, m/s, degC, sec)."""
 
     time: dt.datetime = Field(sa_type=DateTime(timezone=True))  # pyright: ignore[reportArgumentType]
 

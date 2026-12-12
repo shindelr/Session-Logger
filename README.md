@@ -38,6 +38,14 @@ uv run pytest
 ```
 Tests use a separate `session_logger_test` database.
 
+From `session-logger-frontend/`:
+```sh
+npm test
+npx playwright install chromium  # once
+npm run test:e2e
+```
+`test:e2e` also needs `npx supabase start`. It recreates its own `session_logger_e2e` database on every run.
+
 ## Architecture
 The FastAPI backend is organized by layer.
 

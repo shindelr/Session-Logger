@@ -1,6 +1,7 @@
 import os
 from collections.abc import AsyncIterator
 
+import httpx
 import pytest_asyncio
 from sqlalchemy.util import greenlet_spawn
 from sqlalchemy_utils import create_database, database_exists
@@ -33,3 +34,14 @@ async def db_session() -> AsyncIterator[AsyncSession]:
     async with AsyncSession(engine) as session:
         yield session
     await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def api(db_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
+    """HTTP client for the app, on the same fresh tables as db_session."""
+    from main import app
+
+    transport = httpx.ASGITransport(app=app)
+    async with app.router.lifespan_context(app), httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+    app.dependency_overrides.clear()

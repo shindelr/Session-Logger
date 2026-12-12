@@ -69,3 +69,10 @@ async def test_seed_updates_changed_spot(db_session: AsyncSession) -> None:
     await seed(db_session)
 
     assert await read_db(db_session) == SEED_DATA
+
+
+def test_every_seeded_station_has_a_client() -> None:
+    """A station whose api has no client would fail mid-request and lose the session."""
+    from clients.registry import CLIENTS
+
+    assert {station["api"] for station in SEED_DATA["stations"]} <= CLIENTS.keys()

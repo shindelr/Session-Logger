@@ -13,3 +13,10 @@ class Location(SQLModel, table=True):
     swell_and_wind_station_id: int = Field(foreign_key="stations.id")
     temp_station_id: int = Field(foreign_key="stations.id")
     tide_station_id: int = Field(foreign_key="stations.id")
+
+
+class LocationRead(SQLModel):
+    """Spot as listed in the form's dropdown."""
+
+    id: int
+    spot_name: str

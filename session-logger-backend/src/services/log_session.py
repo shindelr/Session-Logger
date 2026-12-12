@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from clients import Client, StationUnavailable
 from models import Location, Reading, SessionReading, Station, SurfSession, SurfSessionCreate
@@ -18,7 +18,8 @@ async def log_session(
     location = await db_session.get_one(Location, form.location_id)
     timezone = location_timezone(location)
     start = datetime.combine(form.date, form.time_in, timezone).astimezone(UTC)
-    end = datetime.combine(form.date, form.time_out, timezone).astimezone(UTC)
+    end_date = form.date + timedelta(days=1) if form.time_out < form.time_in else form.date  # past midnight
+    end = datetime.combine(end_date, form.time_out, timezone).astimezone(UTC)
 
     surf = SurfSession.model_validate(form, update={"started_at": start, "ended_at": end})
     station_ids = (location.swell_and_wind_station_id, location.temp_station_id, location.tide_station_id)

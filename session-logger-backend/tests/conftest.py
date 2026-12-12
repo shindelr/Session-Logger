@@ -41,6 +41,7 @@ async def api(db_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
     """HTTP client for the app, on the same fresh tables as db_session."""
     from main import app
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+    transport = httpx.ASGITransport(app=app)
+    async with app.router.lifespan_context(app), httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
     app.dependency_overrides.clear()

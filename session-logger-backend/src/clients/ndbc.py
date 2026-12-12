@@ -23,18 +23,21 @@ class NdbcClient:
         except httpx.HTTPError as e:
             raise StationUnavailable(station_id) from e
 
-        header, _units, *rows = response.text.splitlines()
-        names = header.lstrip("#").split()
-        readings: list[Reading] = []
-        newest: datetime | None = None
-        for row in rows:
-            values = dict(zip(names, row.split()))
-            year, month, day, hour, minute = (int(values[k]) for k in ("YY", "MM", "DD", "hh", "mm"))
-            time = datetime(year, month, day, hour, minute, tzinfo=UTC)
-            newest = newest or time
-            if start <= time <= end:
-                fields = {f: values[c] for c, f in API["fields"].items() if values[c] != "MM"}
-                readings.append(Reading.model_validate({"time": time, **fields}))
+        try:
+            header, _units, *rows = response.text.splitlines()
+            names = header.lstrip("#").split()
+            readings: list[Reading] = []
+            newest: datetime | None = None
+            for row in rows:
+                values = dict(zip(names, row.split()))
+                year, month, day, hour, minute = (int(values[k]) for k in ("YY", "MM", "DD", "hh", "mm"))
+                time = datetime(year, month, day, hour, minute, tzinfo=UTC)
+                newest = newest or time
+                if start <= time <= end:
+                    fields = {f: values[c] for c, f in API["fields"].items() if values[c] != "MM"}
+                    readings.append(Reading.model_validate({"time": time, **fields}))
+        except (ValueError, KeyError) as e:
+            raise StationUnavailable(f"{station_id}: unreadable response") from e
 
         if newest is None or newest < end:
             raise StationUnavailable(f"{station_id}: no data after {newest}")

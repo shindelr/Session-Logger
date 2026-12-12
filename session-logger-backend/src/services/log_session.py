@@ -1,11 +1,13 @@
 """Log a surf session with its conditions."""
 
+import asyncio
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
 from clients import Client, StationUnavailable
 from models import Location, Reading, SessionReading, Station, SurfSession, SurfSessionCreate
 from services.location_timezone import location_timezone
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 
@@ -19,17 +21,18 @@ async def log_session(
     end = datetime.combine(form.date, form.time_out, timezone).astimezone(UTC)
 
     surf = SurfSession.model_validate(form, update={"started_at": start, "ended_at": end})
-    readings: dict[int, list[Reading]] = {}
-    for station_pk in (
-        location.swell_and_wind_station_id,
-        location.temp_station_id,
-        location.tide_station_id,
-    ):
-        station = await db_session.get_one(Station, station_pk)
+    station_ids = (location.swell_and_wind_station_id, location.temp_station_id, location.tide_station_id)
+    stations = (await db_session.exec(select(Station).where(col(Station.id).in_(station_ids)))).all()
+
+    async def fetch(station: Station) -> list[Reading] | None:
         try:
-            readings[station_pk] = await clients[station.api](station.station_id, start, end)
+            return await clients[station.api](station.station_id, start, end)
         except StationUnavailable:
-            surf.needs_backfill = True
+            return None
+
+    results = await asyncio.gather(*(fetch(station) for station in stations))
+    readings = {station.id: rows for station, rows in zip(stations, results) if rows is not None}
+    surf.needs_backfill = None in results
 
     db_session.add(surf)
     await db_session.flush()  # sets surf.id

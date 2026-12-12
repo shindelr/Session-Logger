@@ -21,6 +21,7 @@
       "time_zone": "gmt",
       "format": "json"
     },
+    "interval_minutes": 6,
     "fields": {
       "v": "water_level"
     }

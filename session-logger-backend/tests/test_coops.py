@@ -15,14 +15,15 @@ END = datetime(2026, 7, 15, 19, 30, tzinfo=UTC)
 EXPECTED = Reading(time=datetime(2026, 7, 15, 18, 36, tzinfo=UTC), water_level=1.124)
 
 
-def serve(fixture: str) -> httpx.MockTransport:
+def serve(fixture: str, end: datetime = END) -> httpx.MockTransport:
     """Answer CO-OPS datagetter requests with a saved response."""
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.host == "api.tidesandcurrents.noaa.gov"
         params = request.url.params
         assert params["station"] == "9435380"
-        assert (params["begin_date"], params["end_date"]) == ("20260715 18:00", "20260715 19:30")
+        assert params["begin_date"] == "20260715 18:00"
+        assert params["end_date"] >= end.strftime("%Y%m%d %H:%M")
         assert params["time_zone"] == "gmt"
         assert params["units"] == "metric"
         return httpx.Response(200, text=(FIXTURES / fixture).read_text())
@@ -42,6 +43,30 @@ async def test_returns_readings_in_the_window() -> None:
     assert times == sorted(times)
     assert (times[0], times[-1]) == (START, END)
     assert EXPECTED in readings
+
+
+@pytest.mark.asyncio
+async def test_end_between_rows_returns_readings() -> None:
+    """A session ending off the 6-minute grid still counts as published."""
+    from clients.coops import CoopsClient
+
+    end = END - timedelta(minutes=3)
+    async with httpx.AsyncClient(transport=serve("coops_9435380.json", end)) as http:
+        readings = await CoopsClient(http)("9435380", START, end)
+
+    assert readings[-1].time == end - timedelta(minutes=3)
+
+
+@pytest.mark.asyncio
+async def test_unparseable_row_raises_station_unavailable() -> None:
+    """A bad body is a failed fetch, not a crash that loses the session."""
+    from clients import StationUnavailable
+    from clients.coops import CoopsClient
+
+    bad_row = httpx.MockTransport(lambda _: httpx.Response(200, json={"data": [{"t": "soon", "v": "n/a"}]}))
+    async with httpx.AsyncClient(transport=bad_row) as http:
+        with pytest.raises(StationUnavailable):
+            await CoopsClient(http)("9435380", START, END)
 
 
 @pytest.mark.asyncio

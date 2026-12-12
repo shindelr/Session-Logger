@@ -11,26 +11,26 @@ FIXTURES = Path(__file__).parent / "fixtures"
 START = datetime(2026, 10, 31, 23, 30, tzinfo=UTC)
 END = datetime(2026, 11, 1, 1, 0, tzinfo=UTC)
 
-# The 00:20 row of each tests/fixtures/ndbc_*.txt, converted.
+# The 00:20 row of each tests/fixtures/ndbc_*.txt.
 ROW_TIME = datetime(2026, 11, 1, 0, 20, tzinfo=UTC)
 EXPECTED = {
     "46050": Reading(
         time=ROW_TIME,
-        wave_height=3.6,
+        wave_height=1.1,
         dominant_period=15.0,
         wave_dir=225,
-        wind_speed=6.7,
-        gust_speed=8.9,
+        wind_speed=3.0,
+        gust_speed=4.0,
         wind_dir=350,
     ),
     "46097": Reading(
         time=ROW_TIME,
-        wave_height=2.6,
+        wave_height=0.8,
         wave_dir=248,
-        wind_speed=8.9,
+        wind_speed=4.0,
         wind_dir=340,
-        air_temp=53.1,
-        water_temp=54.3,
+        air_temp=11.7,
+        water_temp=12.4,
     ),
 }
 

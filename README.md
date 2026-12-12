@@ -54,4 +54,3 @@ Planned layout of `session-logger-backend/src/`:
 | `services/` | Log a session: fetch conditions, build the record, save it | 
 | `clients/` | Fetch and parse NDBC and CO-OPS data | 
 | `routers/` | Validate requests, call a service, return JSON | 
-| `units.py` | Unit conversion | 

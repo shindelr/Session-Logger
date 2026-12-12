@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 import pytest_asyncio
@@ -167,3 +167,19 @@ async def test_session_saves_when_an_api_is_down(
     assert await saved_readings(db_session, surf) == {
         station_id: READINGS[station_id] for station_id in (SWELL_STATION, TEMP_STATION)
     }
+
+
+@pytest.mark.asyncio
+async def test_time_out_before_time_in_ends_next_day(
+    db_session: AsyncSession, form: SurfSessionCreate, clients: dict[str, StubClient]
+) -> None:
+    """A session past midnight ends on the day after the form's date."""
+    from services.log_session import log_session
+
+    late = form.model_copy(update={"time_in": time(23, 0), "time_out": time(1, 0)})
+
+    await log_session(late, db_session, clients)
+
+    await db_session.rollback()  # discard anything not committed
+    surf = (await db_session.exec(select(SurfSession))).one()
+    assert surf.ended_at - surf.started_at == timedelta(hours=2)

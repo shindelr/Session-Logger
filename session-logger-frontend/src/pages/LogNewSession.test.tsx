@@ -25,3 +25,11 @@ test("logs a session", async () => {
 
   expect(post).toHaveBeenCalledWith("/api/sessions", { location_id: spot.id, ...session });
 });
+
+// Tells the user when the spot list can't load.
+test("shows an error when spots fail to load", async () => {
+  vi.spyOn(axios, "get").mockRejectedValue(new Error("Network Error"));
+  render(<LogNewSession />);
+
+  expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't load spots/i);
+});

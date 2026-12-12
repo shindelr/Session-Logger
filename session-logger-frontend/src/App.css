@@ -9,16 +9,3 @@
 .dark .header {
     background-color: #134E50;
 }
-
-
-
-/* Star Rating Stars Styling */
-.star {
-    cursor: pointer;
-    font-size: 30px;
-}
-
-.star-filled {
-    color: orange;
-    font-size: 30px;
-}

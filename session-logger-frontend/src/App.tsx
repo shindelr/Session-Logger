@@ -2,9 +2,6 @@ import { Navigate, Routes, Route } from "react-router";
 
 // CSS
 import "./App.css";
-import "bootstrap/dist/css/bootstrap.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
-import "bootstrap/dist/css/bootstrap.min.css";
 
 // Components/Pages
 import Header from "./components/Header";

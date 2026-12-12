@@ -1,3 +1,3 @@
 # Backend
-Server code to handle NDBC API and React integration.
-Runs on Python and Flask.
+FastAPI server. Logs surf sessions with NDBC buoy and NOAA CO-OPS tide readings, stored in Postgres.
+Run commands are in the root README.

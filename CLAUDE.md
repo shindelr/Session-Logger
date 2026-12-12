@@ -43,7 +43,7 @@ Backend `session-logger-backend/src/`, organized by layer:
 
 Database: Postgres via Supabase local stack. Migrations with Alembic. Metric units and UTC in the database.
 
-Frontend: React 18 + react-router + Bootstrap (not shadcn). Pages in `src/pages`, routes in `App.tsx`. Vite proxies `/api/*` → `localhost:5001` and strips `/api`, but `InputForm.tsx` currently posts to a hardcoded LAN IP and the old Flask route.
+Frontend: React 19 + react-router + Bootstrap (not shadcn). Pages in `src/pages`, routes in `App.tsx`. Vite proxies `/api/*` → `localhost:5001` and strips `/api`. `InputForm.tsx` fills its dropdown from `/api/locations` and posts to `/api/sessions`.
 
 ## Local dev
 

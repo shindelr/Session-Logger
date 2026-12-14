@@ -8,7 +8,9 @@ from sqlalchemy_utils import create_database, database_exists
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-TEST_DB_URL = "postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/session_logger_test"
+from local_db import local_url
+
+TEST_DB_URL = local_url("session_logger_test")
 
 # Set before db.py is imported so tests never touch the dev database.
 os.environ["DATABASE_URL"] = TEST_DB_URL
@@ -24,11 +26,12 @@ async def ensure_test_db() -> None:
 @pytest_asyncio.fixture
 async def db_session() -> AsyncIterator[AsyncSession]:
     """Session on freshly created tables."""
-    import models  # noqa: F401  (registers tables)
     from db import engine
+    from models import create_auth_stub
 
     await ensure_test_db()
     async with engine.begin() as conn:
+        await conn.run_sync(create_auth_stub)
         await conn.run_sync(SQLModel.metadata.drop_all)
         await conn.run_sync(SQLModel.metadata.create_all)
     async with AsyncSession(engine) as session:

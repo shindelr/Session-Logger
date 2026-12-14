@@ -1,5 +1,6 @@
 """Database tables."""
 
+from models.auth_user import auth_users, create_auth_stub
 from models.location import Location, LocationRead
 from models.reading import Reading, SessionReading
 from models.station import Station
@@ -13,4 +14,6 @@ __all__ = [
     "Station",
     "SurfSession",
     "SurfSessionCreate",
+    "auth_users",
+    "create_auth_stub",
 ]

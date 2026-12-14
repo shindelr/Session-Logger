@@ -32,7 +32,13 @@ Review the generated file, then run `./db.sh` from the repo root to apply it. Co
 Alembic treats a renamed column as a drop and an add, which loses its data. Edit the file to use `op.alter_column(..., new_column_name=...)` instead.
 
 ## Tests
-From `session-logger-backend/`, with `npx supabase start` running:
+Everything, from the repo root, with `npx supabase start` running:
+```sh
+./test.sh
+```
+It runs every suite, then prints pass and fail counts for each.
+
+Backend only, from `session-logger-backend/`, with `npx supabase start` running:
 ```sh
 uv run pytest
 ```

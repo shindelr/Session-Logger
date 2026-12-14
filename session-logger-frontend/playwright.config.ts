@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { TEST_USER } from "./e2e/auth";
 
 // Not the dev ports, so e2e runs alongside ./dev.sh.
 const API_PORT = "5002";
@@ -11,7 +12,7 @@ export default defineConfig({
   webServer: [
     {
       command: "./e2e/backend.sh",
-      env: { PORT: API_PORT },
+      env: { PORT: API_PORT, TEST_USER: JSON.stringify(TEST_USER) },
       url: `http://localhost:${API_PORT}/health`,
     },
     {

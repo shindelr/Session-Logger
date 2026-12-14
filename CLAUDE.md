@@ -23,8 +23,7 @@ Backend (`session-logger-backend/`, Python 3.12, deps in `pyproject.toml`/`uv.lo
 
 - Frontend follows Bulletproof React guidelines (feature-based structure, strict typing, colocated components/hooks/api per feature).
 - Backend dependency management uses uv. Don't use pip directly.
-- Small PRs. Write failing happy-path tests first, and Robin reviews them before the implementation.
-- Tests and implementation can share a PR: push the failing tests first (red CI is fine), then push the implementation to the same PR. No tests-only PR needed.
+- Small PRs. Failing happy-path tests are the first commit, and Robin reviews them before the PR is opened. Red CI is fine until the implementation is pushed to the same PR. No tests-only PR needed.
 - Prefer concise code.
 - No raw SQL, in tests too. Use SQLModel or SQLAlchemy Core.
 - Don't hardcode data in tests that has to be maintained in two places.

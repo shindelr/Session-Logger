@@ -1,17 +1,21 @@
 import pytest
+from sqlalchemy import make_url
 
-LOCAL_URL = "postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/postgres"
-REMOTE_URL = "postgresql+asyncpg://postgres:secret@db.example.com:5432/postgres"
+from local_db import LOCAL_HOSTS, local_url
+
+REMOTE_URL = make_url(local_url("postgres")).set(host="db.example.com").render_as_string(hide_password=False)
 
 
-def test_local_url_is_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A local database needs no opt-in."""
+@pytest.mark.parametrize("host", sorted(LOCAL_HOSTS))
+def test_local_url_is_allowed(monkeypatch: pytest.MonkeyPatch, host: str) -> None:
+    """A local database needs no opt-in, including dev.sh's host.docker.internal."""
     from db import database_url
 
-    monkeypatch.setenv("DATABASE_URL", LOCAL_URL)
+    url = local_url("postgres", host)
+    monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.delenv("APP_ENV", raising=False)
 
-    assert database_url() == LOCAL_URL
+    assert database_url() == url
 
 
 def test_remote_url_is_allowed_in_production(monkeypatch: pytest.MonkeyPatch) -> None:

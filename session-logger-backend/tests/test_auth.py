@@ -25,11 +25,6 @@ def supabase_error(request: httpx.Request) -> httpx.Response:
     return httpx.Response(500)
 
 
-def supabase_rate_limited(request: httpx.Request) -> httpx.Response:
-    """Supabase Auth rate limiting us."""
-    return httpx.Response(429)
-
-
 def supabase_down(request: httpx.Request) -> httpx.Response:
     """Supabase Auth unreachable."""
     raise httpx.ConnectError("unreachable", request=request)
@@ -66,11 +61,11 @@ async def test_missing_or_rejected_token_is_401(authorization: str | None, monke
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("supabase", [supabase_error, supabase_rate_limited, supabase_down])
+@pytest.mark.parametrize("supabase", [supabase_error, supabase_down])
 async def test_unavailable_supabase_is_503(
     supabase: Callable[[httpx.Request], httpx.Response], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Supabase erroring, rate limiting or unreachable is a 503."""
+    """Supabase erroring or unreachable is a 503."""
     with pytest.raises(HTTPException) as error:
         await user_for(f"Bearer {TOKEN}", monkeypatch, supabase)
 

@@ -80,3 +80,25 @@ def test_upgrade_enables_rls_on_every_table(empty_db: None) -> None:
     command.upgrade(Config(ALEMBIC_INI), "head")
 
     assert asyncio.run(run_on_test_db(tables_without_rls)) == set()
+
+
+def list_auth_tables(conn: Connection) -> set[str]:
+    """Table names in the auth schema."""
+    return set(inspect(conn).get_table_names(schema="auth"))
+
+
+def test_empty_db_has_auth_users_stub(empty_db: None) -> None:
+    """Migrations start from a database with Supabase's auth.users stubbed."""
+    assert "users" in asyncio.run(run_on_test_db(list_auth_tables))
+
+
+def test_models_match_migrations(empty_db: None) -> None:
+    """Autogenerate finds no changes, so it leaves Supabase's auth schema alone."""
+    from alembic.config import Config
+
+    from alembic import command
+
+    config = Config(ALEMBIC_INI)
+    command.upgrade(config, "head")
+
+    command.check(config)

@@ -74,3 +74,16 @@ async def test_session_saves(db_session: AsyncSession) -> None:
     saved = await db_session.get_one(SurfSession, surf_id)
 
     assert saved.model_dump(exclude={"id"}) == expected
+
+
+@pytest.mark.asyncio
+async def test_db_session_has_auth_users_stub(db_session: AsyncSession) -> None:
+    """Test tables include a stub of Supabase's auth.users."""
+    from sqlalchemy import inspect
+
+    conn = await db_session.connection()
+    tables = await conn.run_sync(
+        lambda sync_conn: inspect(sync_conn).get_table_names(schema="auth")
+    )
+
+    assert "users" in tables

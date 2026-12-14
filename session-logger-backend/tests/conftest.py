@@ -8,7 +8,9 @@ from sqlalchemy_utils import create_database, database_exists
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-TEST_DB_URL = "postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/session_logger_test"
+from local_db import local_url
+
+TEST_DB_URL = local_url("session_logger_test")
 
 # Set before db.py is imported so tests never touch the dev database.
 os.environ["DATABASE_URL"] = TEST_DB_URL

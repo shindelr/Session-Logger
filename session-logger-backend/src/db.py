@@ -8,10 +8,9 @@ from sqlalchemy import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from local_db import LOCAL_HOSTS
+
 load_dotenv()
-
-LOCAL_HOSTS = {"127.0.0.1", "localhost", "host.docker.internal"}
-
 
 def database_url() -> str:
     """DATABASE_URL, refusing a remote database unless APP_ENV is production."""

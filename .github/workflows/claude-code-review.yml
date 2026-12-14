@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write
       issues: read
       id-token: write
 
@@ -43,5 +43,5 @@ jobs:
             Post ONE review with `gh pr review ${{ github.event.pull_request.number }} --comment --body "..."`.
             Keep it short: a few bullets, each with file:line and why it matters.
             If nothing needs attention, say so in one line. Be very concise and do not include too much detail.
-          claude_args: '--allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr review:*)" --model sonnet
+          claude_args: '--allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr review:*)" --model sonnet'
 

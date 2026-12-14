@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { accessToken } from "./auth";
 
-// Logs a session through the real API and database.
-test("logs a session", async ({ page }) => {
+// Logs a session through the real API, database and Supabase Auth.
+test("logs a session", async ({ page, request }) => {
+  const token = await accessToken(request);
+  // Stands in for the login page until there is one.
+  await page.route("**/api/sessions", (route) =>
+    route.continue({ headers: { ...route.request().headers(), authorization: `Bearer ${token}` } }),
+  );
   page.on("dialog", (dialog) => dialog.accept());
   await page.goto("/");
 

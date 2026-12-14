@@ -1,9 +1,9 @@
-from sqlalchemy import Column, Connection, Table, Uuid
+from sqlalchemy import Column, Connection, MetaData, Table, Uuid
 from sqlalchemy.schema import CreateSchema
-from sqlmodel import SQLModel
 
-# Supabase owns auth.users. Only the id is mapped, so sessions can reference it.
-auth_users = Table("users", SQLModel.metadata, Column("id", Uuid, primary_key=True), schema="auth")
+# Supabase owns auth.users. Its own MetaData keeps create_all and drop_all on the app's tables away from it.
+# Reference auth_users.c.id, not a string, for a foreign key to resolve across the two.
+auth_users = Table("users", MetaData(), Column("id", Uuid, primary_key=True), schema="auth")
 
 
 def create_auth_stub(conn: Connection) -> None:

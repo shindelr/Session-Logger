@@ -1,7 +1,10 @@
 import datetime as dt
 from uuid import UUID
 
+from sqlalchemy import ForeignKey
 from sqlmodel import DateTime, Field, SQLModel, false
+
+from models.auth_user import auth_users
 
 
 class SurfSessionBase(SQLModel):
@@ -26,7 +29,8 @@ class SurfSession(SurfSessionBase, table=True):
     __tablename__ = "sessions"  # pyright: ignore[reportAssignmentType]
 
     id: int | None = Field(default=None, primary_key=True)
-    user_id: UUID | None = None  # later becomes a foreign key to auth.users with auth
+    # The column object, not a string: auth_users lives in its own MetaData.
+    user_id: UUID | None = Field(default=None, index=True, sa_column_args=[ForeignKey(auth_users.c.id, ondelete="SET NULL")])
 
     started_at: dt.datetime = Field(sa_type=DateTime(timezone=True))  # pyright: ignore[reportArgumentType]
     ended_at: dt.datetime = Field(sa_type=DateTime(timezone=True))  # pyright: ignore[reportArgumentType]

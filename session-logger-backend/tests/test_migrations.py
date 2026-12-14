@@ -105,3 +105,23 @@ def test_models_match_migrations(empty_db: None) -> None:
     command.upgrade(config, "head")
 
     command.check(config)
+
+
+def user_foreign_keys(conn: Connection) -> list[tuple[str | None, str, list[str], str | None]]:
+    """Foreign keys on sessions.user_id, as (schema, table, columns, on delete)."""
+    return [
+        (fk["referred_schema"], fk["referred_table"], fk["referred_columns"], fk.get("options", {}).get("ondelete"))
+        for fk in inspect(conn).get_foreign_keys("sessions")
+        if fk["constrained_columns"] == ["user_id"]
+    ]
+
+
+def test_upgrade_links_sessions_to_auth_users(empty_db: None) -> None:
+    """sessions.user_id references auth.users and is cleared when the user is deleted."""
+    from alembic.config import Config
+
+    from alembic import command
+
+    command.upgrade(Config(ALEMBIC_INI), "head")
+
+    assert asyncio.run(run_on_test_db(user_foreign_keys)) == [("auth", "users", ["id"], "SET NULL")]

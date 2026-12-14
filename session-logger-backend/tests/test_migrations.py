@@ -19,11 +19,14 @@ async def run_on_test_db[T](fn: Callable[[Connection], T]) -> T:
         return await conn.run_sync(fn)
 
 
-def drop_all_tables(conn: Connection) -> None:
-    """Drop every table, including alembic_version."""
+def reset_tables(conn: Connection) -> None:
+    """Drop every public table, including alembic_version, and stub auth.users."""
+    from models import create_auth_stub
+
     metadata = MetaData()
     metadata.reflect(conn)
     metadata.drop_all(conn)
+    create_auth_stub(conn)
 
 
 def list_tables(conn: Connection) -> set[str]:
@@ -40,9 +43,9 @@ def tables_without_rls(conn: Connection) -> set[str]:
 
 @pytest.fixture
 def empty_db() -> None:
-    """Start with no tables."""
+    """Start with no app tables, and auth.users stubbed."""
     asyncio.run(ensure_test_db())
-    asyncio.run(run_on_test_db(drop_all_tables))
+    asyncio.run(run_on_test_db(reset_tables))
 
 
 # Not async: Alembic's env.py calls asyncio.run(), which fails inside a running loop.

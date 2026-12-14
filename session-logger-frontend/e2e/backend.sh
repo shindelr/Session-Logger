@@ -5,12 +5,15 @@ cd "$(dirname "$0")/../.."
 
 export DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/session_logger_e2e
 
-(cd session-logger-backend && uv run python - <<'PY'
+(cd session-logger-backend/src && uv run python - <<'PY'
 import asyncio
 import os
 
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.util import greenlet_spawn
 from sqlalchemy_utils import create_database, database_exists, drop_database
+
+from models import create_auth_stub
 
 
 async def main() -> None:
@@ -18,6 +21,10 @@ async def main() -> None:
     if await greenlet_spawn(database_exists, url):
         await greenlet_spawn(drop_database, url)
     await greenlet_spawn(create_database, url)
+    engine = create_async_engine(url)
+    async with engine.begin() as conn:
+        await conn.run_sync(create_auth_stub)
+    await engine.dispose()
 
 
 asyncio.run(main())

@@ -24,11 +24,12 @@ async def ensure_test_db() -> None:
 @pytest_asyncio.fixture
 async def db_session() -> AsyncIterator[AsyncSession]:
     """Session on freshly created tables."""
-    import models  # noqa: F401  (registers tables)
     from db import engine
+    from models import create_auth_stub
 
     await ensure_test_db()
     async with engine.begin() as conn:
+        await conn.run_sync(create_auth_stub)
         await conn.run_sync(SQLModel.metadata.drop_all)
         await conn.run_sync(SQLModel.metadata.create_all)
     async with AsyncSession(engine) as session:

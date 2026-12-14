@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 async def log_session(
-    form: SurfSessionCreate, db_session: AsyncSession, clients: Mapping[str, Client]
+    form: SurfSessionCreate, db_session: AsyncSession, clients: Mapping[str, Client], user_id: UUID | None = None
 ) -> SurfSession:
     """Fetch readings for the session window and save them with the session."""
     location = await db_session.get_one(Location, form.location_id)
@@ -32,7 +33,7 @@ async def log_session(
     end_date = form.date + timedelta(days=1) if form.time_out < form.time_in else form.date  # past midnight
     end = datetime.combine(end_date, form.time_out, timezone).astimezone(UTC)
 
-    surf = SurfSession.model_validate(form, update={"started_at": start, "ended_at": end})
+    surf = SurfSession.model_validate(form, update={"started_at": start, "ended_at": end, "user_id": user_id})
     station_ids = (location.swell_and_wind_station_id, location.temp_station_id, location.tide_station_id)
     stations = (await db_session.exec(select(Station).where(col(Station.id).in_(station_ids)))).all()
 

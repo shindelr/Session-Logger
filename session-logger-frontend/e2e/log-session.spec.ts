@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { accessToken } from "./auth";
+import { logIn } from "./auth";
 
 // Logs a session through the real API, database and Supabase Auth.
 test("logs a session", async ({ page, request }) => {
-  const token = await accessToken(request);
+  const { token, userId } = await logIn(request);
   // Stands in for the login page until there is one.
   await page.route("**/api/sessions", (route) =>
     route.continue({ headers: { ...route.request().headers(), authorization: `Bearer ${token}` } }),
@@ -23,5 +23,5 @@ test("logs a session", async ({ page, request }) => {
 
   const response = await saved;
   expect(response.status()).toBe(201);
-  expect(await response.json()).toMatchObject({ id: expect.any(Number), rating: 4 });
+  expect(await response.json()).toMatchObject({ id: expect.any(Number), rating: 4, user_id: userId });
 });

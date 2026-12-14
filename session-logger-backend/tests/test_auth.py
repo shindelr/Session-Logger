@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from uuid import UUID, uuid4
 
 import httpx
@@ -17,13 +18,27 @@ def supabase_auth(request: httpx.Request) -> httpx.Response:
     return httpx.Response(401, json={"msg": "invalid JWT"})
 
 
-async def user_for(authorization: str | None, monkeypatch: pytest.MonkeyPatch) -> UUID:
+def supabase_error(request: httpx.Request) -> httpx.Response:
+    """Supabase Auth failing."""
+    return httpx.Response(500)
+
+
+def supabase_down(request: httpx.Request) -> httpx.Response:
+    """Supabase Auth unreachable."""
+    raise httpx.ConnectError("unreachable", request=request)
+
+
+async def user_for(
+    authorization: str | None,
+    monkeypatch: pytest.MonkeyPatch,
+    supabase: Callable[[httpx.Request], httpx.Response] = supabase_auth,
+) -> UUID:
     """Run current_user against the stubbed Supabase."""
     from auth import current_user
 
     monkeypatch.setenv("SUPABASE_URL", SUPABASE_URL)
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "publishable-key")
-    async with httpx.AsyncClient(transport=httpx.MockTransport(supabase_auth)) as http:
+    async with httpx.AsyncClient(transport=httpx.MockTransport(supabase)) as http:
         return await current_user(authorization, http)
 
 
@@ -41,3 +56,15 @@ async def test_missing_or_rejected_token_is_401(authorization: str | None, monke
         await user_for(authorization, monkeypatch)
 
     assert error.value.status_code == 401
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("supabase", [supabase_error, supabase_down])
+async def test_unavailable_supabase_is_503(
+    supabase: Callable[[httpx.Request], httpx.Response], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Supabase erroring or unreachable is a 503."""
+    with pytest.raises(HTTPException) as error:
+        await user_for(f"Bearer {TOKEN}", monkeypatch, supabase)
+
+    assert error.value.status_code == 503

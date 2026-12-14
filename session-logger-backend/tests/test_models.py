@@ -87,3 +87,32 @@ async def test_db_session_has_auth_users_stub(db_session: AsyncSession) -> None:
     )
 
     assert "users" in tables
+
+
+@pytest.mark.asyncio
+async def test_deleting_user_keeps_their_sessions_anonymized(db_session: AsyncSession) -> None:
+    """A deleted user's sessions stay, with user_id cleared."""
+    from uuid import uuid4
+
+    from sqlalchemy import delete, insert
+
+    from models import SurfSession, auth_users
+
+    user_id = uuid4()
+    await (await db_session.connection()).execute(insert(auth_users).values(id=user_id))
+    surf = SurfSession(
+        location_id=await save_agate_beach(db_session),
+        started_at=datetime(2026, 12, 10, 22, 0, tzinfo=UTC),
+        ended_at=datetime(2026, 12, 10, 23, 30, tzinfo=UTC),
+        rating=4,
+        user_id=user_id,
+    )
+    db_session.add(surf)
+    await db_session.flush()
+    surf_id = surf.id
+
+    await (await db_session.connection()).execute(delete(auth_users).where(auth_users.c.id == user_id))
+    await db_session.commit()
+    db_session.expunge_all()
+
+    assert (await db_session.get_one(SurfSession, surf_id)).user_id is None

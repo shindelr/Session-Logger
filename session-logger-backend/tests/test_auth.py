@@ -1,0 +1,43 @@
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+from fastapi import HTTPException
+
+SUPABASE_URL = "https://project.supabase.example"
+TOKEN = "valid-token"
+USER_ID = uuid4()
+
+
+def supabase_auth(request: httpx.Request) -> httpx.Response:
+    """Supabase Auth's user endpoint: knows TOKEN, rejects anything else."""
+    assert str(request.url) == f"{SUPABASE_URL}/auth/v1/user"
+    if request.headers.get("authorization") == f"Bearer {TOKEN}":
+        return httpx.Response(200, json={"id": str(USER_ID)})
+    return httpx.Response(401, json={"msg": "invalid JWT"})
+
+
+async def user_for(authorization: str | None, monkeypatch: pytest.MonkeyPatch) -> UUID:
+    """Run current_user against the stubbed Supabase."""
+    from auth import current_user
+
+    monkeypatch.setenv("SUPABASE_URL", SUPABASE_URL)
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "publishable-key")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(supabase_auth)) as http:
+        return await current_user(authorization, http)
+
+
+@pytest.mark.asyncio
+async def test_valid_token_gives_user_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Supabase vouches for the token, so its user ID comes back."""
+    assert await user_for(f"Bearer {TOKEN}", monkeypatch) == USER_ID
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("authorization", [None, "Bearer wrong-token", TOKEN])
+async def test_missing_or_rejected_token_is_401(authorization: str | None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No header, a token Supabase rejects, or a header without Bearer are all 401."""
+    with pytest.raises(HTTPException) as error:
+        await user_for(authorization, monkeypatch)
+
+    assert error.value.status_code == 401

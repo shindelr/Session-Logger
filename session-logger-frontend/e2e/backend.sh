@@ -3,7 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-export DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:54322/session_logger_e2e
+DATABASE_URL=$(cd session-logger-backend/src && uv run python -c 'from local_db import local_url; print(local_url("session_logger_e2e"))')
+export DATABASE_URL
 
 (cd session-logger-backend/src && uv run python - <<'PY'
 import asyncio

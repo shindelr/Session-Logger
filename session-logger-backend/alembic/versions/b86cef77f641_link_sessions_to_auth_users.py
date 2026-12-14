@@ -18,6 +18,7 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Link sessions.user_id to auth.users, cleared when the user is deleted."""
+    op.create_index("ix_sessions_user_id", "sessions", ["user_id"])
     op.create_foreign_key(
         "sessions_user_id_fkey", "sessions", "users", ["user_id"], ["id"], referent_schema="auth", ondelete="SET NULL"
     )
@@ -26,3 +27,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Drop the link."""
     op.drop_constraint("sessions_user_id_fkey", "sessions", type_="foreignkey")
+    op.drop_index("ix_sessions_user_id", "sessions")

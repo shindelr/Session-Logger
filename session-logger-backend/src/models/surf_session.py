@@ -30,7 +30,7 @@ class SurfSession(SurfSessionBase, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     # The column object, not a string: auth_users lives in its own MetaData.
-    user_id: UUID | None = Field(default=None, sa_column_args=[ForeignKey(auth_users.c.id, ondelete="SET NULL")])
+    user_id: UUID | None = Field(default=None, index=True, sa_column_args=[ForeignKey(auth_users.c.id, ondelete="SET NULL")])
 
     started_at: dt.datetime = Field(sa_type=DateTime(timezone=True))  # pyright: ignore[reportArgumentType]
     ended_at: dt.datetime = Field(sa_type=DateTime(timezone=True))  # pyright: ignore[reportArgumentType]

@@ -5,7 +5,7 @@ import { expect, type APIRequestContext } from "@playwright/test";
 export const TEST_USER = { email: "e2e@example.com", password: "local-e2e-password" };
 
 /** Log the test user in to local Supabase. */
-export async function accessToken(request: APIRequestContext): Promise<string> {
+export async function logIn(request: APIRequestContext): Promise<{ token: string; userId: string }> {
   const status = execFileSync("npx", ["--yes", "supabase", "status", "-o", "json"], {
     cwd: new URL("../..", import.meta.url),
     encoding: "utf8",
@@ -17,5 +17,6 @@ export async function accessToken(request: APIRequestContext): Promise<string> {
     data: TEST_USER,
   });
   expect(response.status(), await response.text()).toBe(200);
-  return ((await response.json()) as { access_token: string }).access_token;
+  const { access_token, user } = (await response.json()) as { access_token: string; user: { id: string } };
+  return { token: access_token, userId: user.id };
 }

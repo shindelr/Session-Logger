@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from conftest import TEST_DB_URL, ensure_test_db
-from sqlalchemy import Connection, MetaData, NullPool, inspect
+from sqlalchemy import Connection, MetaData, NullPool, Table, inspect, select
 from sqlalchemy.ext.asyncio import create_async_engine
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
@@ -29,6 +29,13 @@ def drop_all_tables(conn: Connection) -> None:
 def list_tables(conn: Connection) -> set[str]:
     """Table names in the database."""
     return set(inspect(conn).get_table_names())
+
+
+def tables_without_rls(conn: Connection) -> set[str]:
+    """Tables in public with RLS off."""
+    pg_tables = Table("pg_tables", MetaData(), schema="pg_catalog", autoload_with=conn)
+    query = select(pg_tables.c.tablename).where(pg_tables.c.schemaname == "public", ~pg_tables.c.rowsecurity)
+    return set(conn.scalars(query))
 
 
 @pytest.fixture
@@ -62,3 +69,14 @@ def test_downgrade_removes_tables(empty_db: None) -> None:
     command.downgrade(config, "base")
 
     assert APP_TABLES.isdisjoint(asyncio.run(run_on_test_db(list_tables)))
+
+
+def test_upgrade_enables_rls_on_every_table(empty_db: None) -> None:
+    """Every table in public has RLS on after upgrading."""
+    from alembic.config import Config
+
+    from alembic import command
+
+    command.upgrade(Config(ALEMBIC_INI), "head")
+
+    assert asyncio.run(run_on_test_db(tables_without_rls)) == set()

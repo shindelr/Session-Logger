@@ -1,18 +1,20 @@
 import { expect, test } from "@playwright/test";
-import { logIn } from "./auth";
+import { logIn, TEST_USER } from "./auth";
 
-// Logs a session through the real API, database and Supabase Auth.
+// Signs in through the UI, then logs a session through the real API, database and Supabase Auth.
 test("logs a session", async ({ page, request }) => {
-  const { token, userId } = await logIn(request);
-  // Stands in for the login page until there is one.
-  await page.route("**/api/sessions", (route) =>
-    route.continue({ headers: { ...route.request().headers(), authorization: `Bearer ${token}` } }),
-  );
+  const { userId } = await logIn(request);
   page.on("dialog", (dialog) => dialog.accept());
-  await page.goto("/");
+  await page.goto("/auth/login");
+
+  await page.getByLabel(/email/i).fill(TEST_USER.email);
+  await page.getByLabel(/password/i).fill(TEST_USER.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/log-new-session$/);
+  await expect(page.getByText("Log a session")).toBeVisible();
 
   await page.getByRole("combobox", { name: /where'd ya surf/i }).click();
-  await page.getByRole("option").first().click();
+  await page.getByRole("option", { name: "Otter Rock" }).click();
   await page.getByLabel(/what day/i).fill("2026-12-01");
   await page.getByLabel(/get in/i).fill("08:30");
   await page.getByLabel(/get out/i).fill("10:00");

@@ -13,4 +13,5 @@ globalThis.ResizeObserver = class {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });

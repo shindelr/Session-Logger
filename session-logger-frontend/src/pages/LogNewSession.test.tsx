@@ -2,15 +2,20 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { expect, test, vi } from "vitest";
+import { supabase } from "@/lib/supabase/client";
 import LogNewSession from "./LogNewSession";
 
 const spot = { id: 7, spot_name: "Otter Rock" };
 const session = { date: "2026-12-01", time_in: "08:30", time_out: "10:00", rating: 4 };
 
-// Posts the filled-in form to the API.
+// Posts the filled-in form to the API with the user's token.
 test("logs a session", async () => {
   vi.spyOn(window, "alert").mockImplementation(() => {});
   vi.spyOn(axios, "get").mockResolvedValue({ data: [spot] });
+  vi.spyOn(supabase.auth, "getSession").mockResolvedValue({
+    data: { session: { access_token: "test-token" } },
+    error: null,
+  } as never);
   const post = vi.spyOn(axios, "post").mockResolvedValue({ data: {} });
   const user = userEvent.setup();
   render(<LogNewSession />);
@@ -23,7 +28,11 @@ test("logs a session", async () => {
   await user.click(screen.getByRole("radio", { name: `${session.rating} stars` }));
   await user.click(screen.getByRole("button", { name: /submit/i }));
 
-  expect(post).toHaveBeenCalledWith("/api/sessions", { location_id: spot.id, ...session });
+  expect(post).toHaveBeenCalledWith(
+    "/api/sessions",
+    { location_id: spot.id, ...session },
+    { headers: { Authorization: "Bearer test-token" } },
+  );
 });
 
 // Tells the user when the spot list can't load.

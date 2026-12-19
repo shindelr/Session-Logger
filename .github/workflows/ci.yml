@@ -58,6 +58,8 @@ jobs:
       - run: npm install -g supabase@3.6.0 # global, so every `npx supabase` gets this version
       - run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
         working-directory: .
+      - name: Write .env.local from local Supabase
+        run: supabase status -o env | sed -n 's/^API_URL=/VITE_SUPABASE_URL=/p; s/^PUBLISHABLE_KEY=/VITE_SUPABASE_PUBLISHABLE_KEY=/p' > .env.local
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e # calls live NDBC and CO-OPS

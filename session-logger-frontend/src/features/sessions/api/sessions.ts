@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getAccessToken } from "@/lib/auth";
 
 export interface Location {
   id: number;
@@ -18,5 +19,6 @@ export const getLocations = async (): Promise<Location[]> =>
   (await axios.get<Location[]>("/api/locations")).data;
 
 export const createSession = async (session: SessionCreate): Promise<void> => {
-  await axios.post("/api/sessions", session);
+  const token = await getAccessToken();
+  await axios.post("/api/sessions", session, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
 };

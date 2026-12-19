@@ -3,7 +3,7 @@ A web application built with React, FastAPI, and Postgres to crowdsource data\
 about surf spots in Newport, OR.
 
 ## Local development
-Requires Docker and Node.
+Requires Docker and Node. Copy `session-logger-frontend/.env.example` to `.env.local` in the same folder and fill in the key.
 
 ```sh
 ./dev.sh

@@ -6,6 +6,7 @@ import "./App.css";
 // Components/Pages
 import Header from "./components/Header";
 import LogNewSession from "./pages/LogNewSession";
+import Login from "./pages/Login";
 import NoMatchingRoute from "./pages/NoMatchingRoute";
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
       <Header>Session Logger</Header>
       <Routes>
         <Route path="/" element={<Navigate to="/log-new-session" replace />} />
+        <Route path="/auth/login" element={<Login />} />
         <Route path="/log-new-session" element={<LogNewSession />} />
         <Route path="*" element={<NoMatchingRoute />} />
       </Routes>

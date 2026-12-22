@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
-import { LOG_SESSION_PATH, LOGIN_PATH } from "../src/config/paths";
-import { GUARDED_PATHS, logIn, TEST_USER } from "./auth";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { LOG_SESSION_PATH, LOGIN_PATH, SIGN_UP_PATH } from "../src/config/paths";
+import { deleteUser, GUARDED_PATHS, invite, logIn, signUp, TEST_USER } from "./auth";
 
 // Opens a time field and turns each wheel up from its first option.
 async function pickTime(page: Page, field: RegExp, turns: Record<string, string[]>) {
@@ -14,11 +14,11 @@ async function pickTime(page: Page, field: RegExp, turns: Record<string, string[
   await page.keyboard.press("Escape");
 }
 
-// Signs the test user in through the UI.
-async function signIn(page: Page) {
+// Signs a user, by default the test user, in through the UI.
+async function signIn(page: Page, user = TEST_USER) {
   await page.goto(LOGIN_PATH);
-  await page.getByLabel(/email/i).fill(TEST_USER.email);
-  await page.getByLabel(/password/i).fill(TEST_USER.password);
+  await page.getByLabel(/email/i).fill(user.email);
+  await page.getByLabel(/password/i).fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
@@ -67,4 +67,55 @@ test("logs a session", async ({ page, request }) => {
   const response = await saved;
   expect(response.status()).toBe(201);
   expect(await response.json()).toMatchObject({ id: expect.any(Number), rating: 4, user_id: userId });
+});
+
+const invitedIds: string[] = [];
+
+test.afterEach(async ({ request }) => {
+  for (const id of invitedIds.splice(0)) await deleteUser(request, id);
+});
+
+// Opens the emailed invitation link, as the invited person does.
+async function openInvite(page: Page, request: APIRequestContext, baseURL: string) {
+  const { id, email, link } = await invite(request, new URL(SIGN_UP_PATH, baseURL).href);
+  invitedIds.push(id);
+  await page.goto(link);
+  return email;
+}
+
+// The invitation link lands on the create account page.
+test("opens the create account page from an invitation", async ({ page, request, baseURL }) => {
+  await openInvite(page, request, baseURL!);
+
+  await expect(page).toHaveURL(new RegExp(`${SIGN_UP_PATH}(#|$)`));
+  await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+});
+
+// A new account can be created, then used to log in.
+test("creates an account and logs in with it", async ({ page, request, baseURL }) => {
+  const email = await openInvite(page, request, baseURL!);
+  const password = "new-account-password";
+
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  const notice = page.waitForEvent("dialog");
+  // Not awaited: the click waits on the dialog, which is accepted below.
+  const submitted = page.getByRole("button", { name: "Create account" }).click();
+  const dialog = await notice;
+  expect(dialog.message()).toMatch(/account created/i);
+  await dialog.accept();
+  await submitted;
+  await expect(page).toHaveURL(LOGIN_PATH);
+
+  await signIn(page, { email, password });
+  await expect(page).toHaveURL(LOG_SESSION_PATH);
+});
+
+// Accounts come from invitations only.
+test("rejects sign-up through the API", async ({ request }) => {
+  const response = await signUp(request, `uninvited-${Date.now()}@example.com`);
+  const body = await response.json();
+  if (response.ok()) invitedIds.push(body.user.id);
+
+  expect(body).toMatchObject({ error_code: "signup_disabled" });
 });

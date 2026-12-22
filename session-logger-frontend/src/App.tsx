@@ -4,6 +4,7 @@ import { Navigate, Routes, Route } from "react-router";
 import "./App.css";
 
 // Components/Pages
+import { HOME_PATH, LOG_SESSION_PATH, LOGIN_PATH } from "./config/paths";
 import Header from "./components/Header";
 import LogNewSession from "./pages/LogNewSession";
 import Login from "./pages/Login";
@@ -14,9 +15,9 @@ function App() {
     <>
       <Header>Session Logger</Header>
       <Routes>
-        <Route path="/" element={<Navigate to="/log-new-session" replace />} />
-        <Route path="/auth/login" element={<Login />} />
-        <Route path="/log-new-session" element={<LogNewSession />} />
+        <Route path={HOME_PATH} element={<Navigate to={LOG_SESSION_PATH} replace />} />
+        <Route path={LOGIN_PATH} element={<Login />} />
+        <Route path={LOG_SESSION_PATH} element={<LogNewSession />} />
         <Route path="*" element={<NoMatchingRoute />} />
       </Routes>
     </>

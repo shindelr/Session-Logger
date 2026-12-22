@@ -1,8 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { expect, type APIRequestContext } from "@playwright/test";
+import { HOME_PATH, LOG_SESSION_PATH } from "../src/config/paths";
 
 // Local Supabase only.
 export const TEST_USER = { email: "e2e@example.com", password: "local-e2e-password" };
+
+// Paths that need a signed-in user.
+export const GUARDED_PATHS = [HOME_PATH, LOG_SESSION_PATH];
 
 /** Log the test user in to local Supabase. */
 export async function logIn(request: APIRequestContext): Promise<{ token: string; userId: string }> {

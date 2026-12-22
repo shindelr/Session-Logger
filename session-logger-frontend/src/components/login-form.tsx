@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { FORGOT_PASSWORD_PATH, HOME_PATH, SIGN_UP_PATH } from '@/config/paths'
 import { cn } from '@/lib/utils'
 import { safeNextPath } from '@/lib/safe-next-path'
 import { supabase } from '@/lib/supabase/client'
@@ -32,7 +33,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
       })
       if (error) throw error
       const next = new URLSearchParams(window.location.search).get('next')
-      location.href = safeNextPath(next, '/')
+      location.href = safeNextPath(next, HOME_PATH)
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
     } finally {
@@ -65,7 +66,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
                 <div className="flex items-center">
                   <Label htmlFor="password">Password</Label>
                   <a
-                    href="/forgot-password"
+                    href={FORGOT_PASSWORD_PATH}
                     className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
                   >
                     Forgot your password?
@@ -86,7 +87,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
             </div>
             <div className="mt-4 text-center text-sm">
               Don&apos;t have an account?{' '}
-              <a href="/sign-up" className="underline underline-offset-4">
+              <a href={SIGN_UP_PATH} className="underline underline-offset-4">
                 Sign up
               </a>
             </div>

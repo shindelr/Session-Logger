@@ -43,6 +43,24 @@ test("shows the log page when signed in", async ({ page }) => {
   }
 });
 
+// Signed-in users skip the login page.
+test("redirects from login when signed in", async ({ page }) => {
+  await signIn(page);
+  await expect(page).toHaveURL(LOG_SESSION_PATH);
+
+  await page.goto(LOGIN_PATH);
+  await expect(page).toHaveURL(LOG_SESSION_PATH);
+  await expect(page.getByText("Log a session")).toBeVisible();
+});
+
+// Signed-out visitors can use the login page.
+test("stays on login when signed out", async ({ page }) => {
+  await page.goto(LOGIN_PATH);
+
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page).toHaveURL(LOGIN_PATH);
+});
+
 // Signs in through the UI, then logs a session through the real API, database and Supabase Auth.
 test("logs a session", async ({ page, request }) => {
   const { userId } = await logIn(request);

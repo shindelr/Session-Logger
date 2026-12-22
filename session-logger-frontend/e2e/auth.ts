@@ -4,6 +4,9 @@ import { expect, type APIRequestContext } from "@playwright/test";
 // Local Supabase only.
 export const TEST_USER = { email: "e2e@example.com", password: "local-e2e-password" };
 
+// Paths that need a signed-in user.
+export const GUARDED_PATHS = ["/", "/log-new-session"];
+
 /** Log the test user in to local Supabase. */
 export async function logIn(request: APIRequestContext): Promise<{ token: string; userId: string }> {
   const status = execFileSync("npx", ["--yes", "supabase", "status", "-o", "json"], {

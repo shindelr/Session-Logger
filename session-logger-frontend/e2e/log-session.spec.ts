@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { logIn, TEST_USER } from "./auth";
+import { GUARDED_PATHS, logIn, TEST_USER } from "./auth";
 
 // Opens a time field and turns each wheel up from its first option.
 async function pickTime(page: Page, field: RegExp, turns: Record<string, string[]>) {
@@ -13,15 +13,40 @@ async function pickTime(page: Page, field: RegExp, turns: Record<string, string[
   await page.keyboard.press("Escape");
 }
 
+// Signs the test user in through the UI.
+async function signIn(page: Page) {
+  await page.goto("/auth/login");
+  await page.getByLabel(/email/i).fill(TEST_USER.email);
+  await page.getByLabel(/password/i).fill(TEST_USER.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+// Signed-out visitors land on the login page.
+test("redirects to login when signed out", async ({ page }) => {
+  for (const path of GUARDED_PATHS) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/auth\/login$/);
+  }
+});
+
+// The session survives opening each page and reloading it.
+test("shows the log page when signed in", async ({ page }) => {
+  await signIn(page);
+  await expect(page).toHaveURL(/\/log-new-session$/);
+
+  for (const path of GUARDED_PATHS) {
+    await page.goto(path);
+    await page.reload();
+    await expect(page).toHaveURL(/\/log-new-session$/);
+    await expect(page.getByText("Log a session")).toBeVisible();
+  }
+});
+
 // Signs in through the UI, then logs a session through the real API, database and Supabase Auth.
 test("logs a session", async ({ page, request }) => {
   const { userId } = await logIn(request);
   page.on("dialog", (dialog) => dialog.accept());
-  await page.goto("/auth/login");
-
-  await page.getByLabel(/email/i).fill(TEST_USER.email);
-  await page.getByLabel(/password/i).fill(TEST_USER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signIn(page);
   await expect(page).toHaveURL(/\/log-new-session$/);
   await expect(page.getByText("Log a session")).toBeVisible();
 

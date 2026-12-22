@@ -235,8 +235,8 @@ function WheelColumnView({
     samples: { t: number; v: number }[];
   } | null>(null);
   const columnRef = useRef<HTMLDivElement>(null);
-  // Drum position at the last selection, to count boundary crossings.
-  const restedAt = useRef(selectedIndex);
+  // Drum position at the last carry check, to count boundary crossings.
+  const carriedAt = useRef(selectedIndex);
 
   const drum = useTransform(
     position,
@@ -252,6 +252,14 @@ function WheelColumnView({
       if (pointerType.current === "touch") {
         hapticTick();
       }
+    }
+    // Carry columns select mid-scroll, so the other column flips at once.
+    if (column.carry && rounded !== carriedAt.current) {
+      const { at } = column.carry;
+      const cycle = (i: number) => Math.floor((i - at) / count);
+      const turns = cycle(rounded) - cycle(carriedAt.current);
+      carriedAt.current = rounded;
+      onSelect(optionAt(rounded).value, turns);
     }
   });
 
@@ -270,19 +278,18 @@ function WheelColumnView({
     if (loop && Math.abs(delta) > count / 2) {
       delta -= Math.sign(delta) * count;
     }
-    restedAt.current = Math.round(position.get()) + delta;
-    position.jump(restedAt.current);
+    carriedAt.current = Math.round(position.get()) + delta;
+    position.jump(carriedAt.current);
   }, [selectedIndex, count, loop, position]);
 
   useEffect(() => () => animation.current?.stop(), []);
 
   const settle = () => {
     animation.current = null;
-    const index = Math.round(position.get());
-    const cycle = (i: number) => Math.floor((i - (column.carry?.at ?? 0)) / count);
-    const turns = cycle(index) - cycle(restedAt.current);
-    restedAt.current = index;
-    onSelect(optionAt(index).value, turns);
+    // Settling again would overwrite a carry with a stale value.
+    if (!column.carry) {
+      onSelect(optionAt(Math.round(position.get())).value, 0);
+    }
   };
 
   const clampIndex = (index: number) =>

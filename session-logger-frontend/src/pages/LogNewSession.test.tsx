@@ -1,12 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { supabase } from "@/lib/supabase/client";
 import LogNewSession from "./LogNewSession";
 
 const spot = { id: 7, spot_name: "Otter Rock" };
-const session = { date: "2026-12-01", time_in: "08:30", time_out: "13:00", rating: 4 };
+const session = { date: "2026-12-05", time_in: "08:30", time_out: "13:00", rating: 4 };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 // Opens a time field and turns each wheel up from its first option.
 async function pickTime(user: ReturnType<typeof userEvent.setup>, field: RegExp, turns: Record<string, string>) {
@@ -20,6 +24,8 @@ async function pickTime(user: ReturnType<typeof userEvent.setup>, field: RegExp,
 
 // Posts the filled-in form to the API with the user's token.
 test("logs a session", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 1, 14, 30));
   vi.spyOn(window, "alert").mockImplementation(() => {});
   vi.spyOn(axios, "get").mockResolvedValue({ data: [spot] });
   vi.spyOn(supabase.auth, "getSession").mockResolvedValue({
@@ -32,7 +38,8 @@ test("logs a session", async () => {
 
   await user.click(screen.getByRole("combobox", { name: /where'd ya surf/i }));
   await user.click(await screen.findByRole("option", { name: spot.spot_name }));
-  await user.type(screen.getByLabelText(/what day/i), session.date);
+  await user.click(screen.getByRole("button", { name: /what day/i }));
+  await user.click(screen.getByRole("button", { name: /December 5th, 2026/ }));
   await pickTime(user, /get in/i, { Hours: "{ArrowUp>7}", Minutes: "{PageUp>6}", "AM or PM": "" });
   await pickTime(user, /get out/i, { Hours: "", Minutes: "", "AM or PM": "{End}" });
   await user.click(screen.getByRole("radio", { name: `${session.rating} stars` }));
@@ -62,7 +69,22 @@ test("opens time pickers at default times", async () => {
   expect(screen.queryByRole("group", { name: /get in/i })).toBeNull();
   await user.click(document.body);
   expect(screen.queryByRole("group", { name: /get out/i })).toBeNull();
-  vi.useRealTimers();
+});
+
+// Defaults to today, and closes the calendar on a tap elsewhere.
+test("opens the date picker on today", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 1, 14, 30));
+  vi.spyOn(axios, "get").mockResolvedValue({ data: [spot] });
+  const user = userEvent.setup();
+  render(<LogNewSession />);
+  const date = screen.getByRole("button", { name: /what day/i });
+
+  expect(date.textContent).toBe("December 1st, 2026");
+  await user.click(date);
+  expect(screen.getByRole("grid")).toBeTruthy();
+  await user.click(document.body);
+  expect(screen.queryByRole("grid")).toBeNull();
 });
 
 // Tells the user when the spot list can't load.

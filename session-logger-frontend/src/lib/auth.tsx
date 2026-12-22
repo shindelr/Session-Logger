@@ -1,9 +1,8 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
+import { LOGIN_PATH } from "@/config/paths";
 import { supabase } from "@/lib/supabase/client";
-
-const LOGIN_PATH = "/auth/login";
 
 /** Signed-in user's access token. */
 // eslint-disable-next-line react-refresh/only-export-components -- auth lives in one file

@@ -1,4 +1,6 @@
-export const safeNextPath = (path: unknown, fallback = '/', origin?: string) => {
+import { HOME_PATH } from '../config/paths'
+
+export const safeNextPath = (path: unknown, fallback = HOME_PATH, origin?: string) => {
   if (typeof path !== 'string' || !path.startsWith('/')) return fallback
 
   const currentOrigin = origin ?? window.location.origin

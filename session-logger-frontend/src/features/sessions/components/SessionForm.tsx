@@ -29,6 +29,8 @@ interface FormState {
   date: string;
   timeIn: string;
   timeOut: string;
+  /** Once true, get in stops moving get out. */
+  timeOutEdited: boolean;
   rating: number | null;
 }
 
@@ -37,8 +39,12 @@ const emptyForm = (): FormState => ({
   date: format(new Date(), "yyyy-MM-dd"),
   timeIn: "",
   timeOut: "",
+  timeOutEdited: false,
   rating: null,
 });
+
+const twoHoursAfter = (time: string) =>
+  `${String((Number(time.slice(0, 2)) + 2) % 24).padStart(2, "0")}${time.slice(2)}`;
 
 export const SessionForm = () => {
   const [locations, setLocations] = useState<Location[]>([]);
@@ -56,6 +62,13 @@ export const SessionForm = () => {
   }, []);
 
   const update = (change: Partial<FormState>) => setForm((prev) => ({ ...prev, ...change }));
+
+  const setTimeIn = (timeIn: string) =>
+    setForm((prev) => ({ ...prev, timeIn, timeOut: prev.timeOutEdited ? prev.timeOut : twoHoursAfter(timeIn) }));
+
+  // Filling an empty get out on open is still the default, not an edit.
+  const setTimeOut = (timeOut: string) =>
+    setForm((prev) => ({ ...prev, timeOut, timeOutEdited: prev.timeOut !== "" }));
 
   const date = parse(form.date, "yyyy-MM-dd", new Date());
 
@@ -138,14 +151,14 @@ export const SessionForm = () => {
             label="What time did you get in?"
             hoursAgo={2}
             value={form.timeIn}
-            onChange={(timeIn) => update({ timeIn })}
+            onChange={setTimeIn}
           />
           <TimeField
             id="time-out"
             label="What time did you get out?"
             hoursAgo={0}
             value={form.timeOut}
-            onChange={(timeOut) => update({ timeOut })}
+            onChange={setTimeOut}
           />
           <fieldset className="grid gap-1.5">
             <legend className="mb-1.5 text-sm leading-none font-medium">

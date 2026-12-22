@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { afterEach, expect, test, vi } from "vitest";
@@ -101,6 +101,26 @@ test("rolls the hours over into the next period", async () => {
   await user.keyboard("{ArrowDown}");
   expect(timeIn.textContent).toBe("11:30 AM");
   await user.keyboard("{ArrowUp}");
+  expect(timeIn.textContent).toBe("12:30 PM");
+});
+
+// Flips AM/PM mid-scroll, before the wheel comes to rest.
+test("flips the period while scrolling", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 1, 14, 30));
+  vi.spyOn(axios, "get").mockResolvedValue({ data: [spot] });
+  const user = userEvent.setup();
+  render(<LogNewSession />);
+  const timeIn = screen.getByRole("button", { name: /get in/i });
+  const timeOut = screen.getByRole("button", { name: /get out/i });
+
+  await user.click(timeIn);
+  const hours = screen.getByRole("spinbutton", { name: "Hours" });
+  // One row is 90px of wheel travel. Asserting at once beats the settle delay.
+  fireEvent.wheel(hours, { deltaY: -90 });
+  expect(timeIn.textContent).toBe("11:30 AM");
+  expect(timeOut.textContent).toBe("1:30 PM");
+  fireEvent.wheel(hours, { deltaY: 90 });
   expect(timeIn.textContent).toBe("12:30 PM");
 });
 

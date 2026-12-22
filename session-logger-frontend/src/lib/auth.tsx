@@ -1,7 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
-import { LOGIN_PATH } from "@/config/paths";
+import { LOGIN_PATH, SIGN_UP_PATH } from "@/config/paths";
 import { supabase } from "@/lib/supabase/client";
 
 /** Signed-in user's access token. */
@@ -20,7 +20,8 @@ export const RequireAuth = ({ children }: { children: ReactNode }) => {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (pathname === LOGIN_PATH) return children;
+  // Invited users have no session until they submit the create account form.
+  if (pathname === LOGIN_PATH || pathname === SIGN_UP_PATH) return children;
   if (session === undefined) return null;
   return session ? children : <Navigate to={LOGIN_PATH} replace />;
 };

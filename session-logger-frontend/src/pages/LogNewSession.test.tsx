@@ -87,6 +87,40 @@ test("opens the date picker on today", async () => {
   expect(screen.queryByRole("grid")).toBeNull();
 });
 
+// Flips AM/PM when the hours scroll between 11 and 12.
+test("rolls the hours over into the next period", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 1, 14, 30));
+  vi.spyOn(axios, "get").mockResolvedValue({ data: [spot] });
+  const user = userEvent.setup();
+  render(<LogNewSession />);
+  const timeIn = screen.getByRole("button", { name: /get in/i });
+
+  await user.click(timeIn);
+  screen.getByRole("spinbutton", { name: "Hours" }).focus();
+  await user.keyboard("{ArrowDown}");
+  expect(timeIn.textContent).toBe("11:30 AM");
+  await user.keyboard("{ArrowUp}");
+  expect(timeIn.textContent).toBe("12:30 PM");
+});
+
+// Get out stays two hours after get in until the user sets it.
+test("defaults get out to two hours after get in", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 1, 10, 30));
+  vi.spyOn(axios, "get").mockResolvedValue({ data: [spot] });
+  const user = userEvent.setup();
+  render(<LogNewSession />);
+  const timeOut = screen.getByRole("button", { name: /get out/i });
+
+  await pickTime(user, /get in/i, { Hours: "{ArrowUp>7}", Minutes: "{PageUp>8}", "AM or PM": "" });
+  expect(timeOut.textContent).toBe("10:40 AM");
+  await pickTime(user, /get out/i, { Hours: "{ArrowUp>8}" });
+  expect(timeOut.textContent).toBe("9:40 AM");
+  await pickTime(user, /get in/i, { Hours: "{ArrowUp>5}" });
+  expect(timeOut.textContent).toBe("9:40 AM");
+});
+
 // Tells the user when the spot list can't load.
 test("shows an error when spots fail to load", async () => {
   vi.spyOn(axios, "get").mockRejectedValue(new Error("Network Error"));

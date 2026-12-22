@@ -31,8 +31,8 @@ test("logs a session", async ({ page, request }) => {
   await page.getByRole("button", { name: /what day/i }).click();
   await page.getByRole("button", { name: / 1st, / }).first().click();
   await page.keyboard.press("Escape");
-  await pickTime(page, /get in/i, { Hours: Array(7).fill("ArrowUp"), Minutes: Array(6).fill("PageUp") });
-  await pickTime(page, /get out/i, { Hours: Array(9).fill("ArrowUp"), Minutes: [] });
+  await pickTime(page, /get in/i, { Hours: Array(7).fill("ArrowUp"), Minutes: Array(6).fill("PageUp"), "AM or PM": [] });
+  await pickTime(page, /get out/i, { Hours: Array(9).fill("ArrowUp"), Minutes: [], "AM or PM": [] });
   await page.getByRole("radio", { name: "4 stars" }).click();
 
   const saved = page.waitForResponse("**/api/sessions");

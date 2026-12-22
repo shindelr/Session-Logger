@@ -41,6 +41,8 @@ export interface WheelColumn {
   options: WheelOption[];
   /** Wrap around from the last option to the first. */
   loop?: boolean;
+  /** Scrolling between rows `at - 1` and `at` flips the two-option column `to`. */
+  carry?: { at: number; to: string };
   /** Tailwind width class for the column. */
   className?: string;
 }
@@ -56,6 +58,7 @@ const DEFAULT_COLUMNS: WheelColumn[] = [
     id: "hour",
     label: "Hours",
     loop: true,
+    carry: { at: 11, to: "period" },
     className: "w-16",
     options: range(12, (i) => String(i + 1)),
   },
@@ -148,11 +151,16 @@ export default function WheelPicker({
   const [internal, setInternal] = useState(defaultValue);
   const value = valueProp ?? internal;
 
-  const select = (columnId: string, optionValue: string) => {
-    if (value[columnId] === optionValue) {
+  const select = ({ id, carry }: WheelColumn, optionValue: string, turns: number) => {
+    const flip = carry && turns % 2 !== 0;
+    if (value[id] === optionValue && !flip) {
       return;
     }
-    const next = { ...value, [columnId]: optionValue };
+    const next = { ...value, [id]: optionValue };
+    if (flip) {
+      const other = columns.find((c) => c.id === carry.to)?.options.find((o) => o.value !== value[carry.to]);
+      next[carry.to] = other?.value ?? value[carry.to];
+    }
     if (valueProp === undefined) {
       setInternal(next);
     }
@@ -188,7 +196,7 @@ export default function WheelPicker({
         <WheelColumnView
           column={column}
           key={column.id}
-          onSelect={(optionValue) => select(column.id, optionValue)}
+          onSelect={(optionValue, turns) => select(column, optionValue, turns)}
           selected={value[column.id]}
         />
       ))}
@@ -203,7 +211,7 @@ function WheelColumnView({
 }: {
   column: WheelColumn;
   selected: string | undefined;
-  onSelect: (value: string) => void;
+  onSelect: (value: string, turns: number) => void;
 }) {
   const { options, loop = false } = column;
   const count = options.length;
@@ -227,6 +235,8 @@ function WheelColumnView({
     samples: { t: number; v: number }[];
   } | null>(null);
   const columnRef = useRef<HTMLDivElement>(null);
+  // Drum position at the last carry check, to count boundary crossings.
+  const carriedAt = useRef(selectedIndex);
 
   const drum = useTransform(
     position,
@@ -242,6 +252,14 @@ function WheelColumnView({
       if (pointerType.current === "touch") {
         hapticTick();
       }
+    }
+    // Carry columns select mid-scroll, so the other column flips at once.
+    if (column.carry && rounded !== carriedAt.current) {
+      const { at } = column.carry;
+      const cycle = (i: number) => Math.floor((i - at) / count);
+      const turns = cycle(rounded) - cycle(carriedAt.current);
+      carriedAt.current = rounded;
+      onSelect(optionAt(rounded).value, turns);
     }
   });
 
@@ -260,14 +278,18 @@ function WheelColumnView({
     if (loop && Math.abs(delta) > count / 2) {
       delta -= Math.sign(delta) * count;
     }
-    position.jump(Math.round(position.get()) + delta);
+    carriedAt.current = Math.round(position.get()) + delta;
+    position.jump(carriedAt.current);
   }, [selectedIndex, count, loop, position]);
 
   useEffect(() => () => animation.current?.stop(), []);
 
   const settle = () => {
     animation.current = null;
-    onSelect(optionAt(Math.round(position.get())).value);
+    // Settling again would overwrite a carry with a stale value.
+    if (!column.carry) {
+      onSelect(optionAt(Math.round(position.get())).value, 0);
+    }
   };
 
   const clampIndex = (index: number) =>

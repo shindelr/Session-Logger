@@ -18,12 +18,11 @@ function supabaseStatus() {
 }
 
 /** Email a new user an invitation, and return their ID, address and link. */
-export async function invite(request: APIRequestContext, redirectTo: string) {
+export async function invite(request: APIRequestContext) {
   const { API_URL, SECRET_KEY, MAILPIT_URL } = supabaseStatus();
   const email = `invite-${Date.now()}@example.com`;
 
   const sent = await request.post(`${API_URL}/auth/v1/invite`, {
-    params: { redirect_to: redirectTo },
     headers: { apikey: SECRET_KEY },
     data: { email },
   });

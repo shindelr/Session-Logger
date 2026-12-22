@@ -75,25 +75,26 @@ test.afterEach(async ({ request }) => {
   for (const id of invitedIds.splice(0)) await deleteUser(request, id);
 });
 
-// Opens the emailed invitation link, as the invited person does.
-async function openInvite(page: Page, request: APIRequestContext, baseURL: string) {
-  const { id, email, link } = await invite(request, new URL(SIGN_UP_PATH, baseURL).href);
+// Opens the emailed invitation link on the test app, whose port differs from the Site URL.
+async function openInvite(page: Page, request: APIRequestContext) {
+  const { id, email, link } = await invite(request);
   invitedIds.push(id);
-  await page.goto(link);
+  const { pathname, search } = new URL(link);
+  await page.goto(pathname + search);
   return email;
 }
 
 // The invitation link lands on the create account page.
-test("opens the create account page from an invitation", async ({ page, request, baseURL }) => {
-  await openInvite(page, request, baseURL!);
+test("opens the create account page from an invitation", async ({ page, request }) => {
+  await openInvite(page, request);
 
-  await expect(page).toHaveURL(new RegExp(`${SIGN_UP_PATH}(#|$)`));
+  await expect(page).toHaveURL(new RegExp(`${SIGN_UP_PATH}\\?token_hash=`));
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
 
 // A new account can be created, then used to log in.
-test("creates an account and logs in with it", async ({ page, request, baseURL }) => {
-  const email = await openInvite(page, request, baseURL!);
+test("creates an account and logs in with it", async ({ page, request }) => {
+  const email = await openInvite(page, request);
   const password = "new-account-password";
 
   await page.getByLabel("Password", { exact: true }).fill(password);

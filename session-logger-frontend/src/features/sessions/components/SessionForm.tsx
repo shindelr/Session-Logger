@@ -1,6 +1,9 @@
 import { useEffect, useState, type ComponentProps } from "react";
 import axios from "axios";
+import { format, parse } from "date-fns";
+import { Popover } from "radix-ui";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import {
   Card,
   CardContent,
@@ -9,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -30,11 +32,17 @@ interface FormState {
   rating: number | null;
 }
 
-const EMPTY: FormState = { locationId: "", date: "", timeIn: "", timeOut: "", rating: null };
+const emptyForm = (): FormState => ({
+  locationId: "",
+  date: format(new Date(), "yyyy-MM-dd"),
+  timeIn: "",
+  timeOut: "",
+  rating: null,
+});
 
 export const SessionForm = () => {
   const [locations, setLocations] = useState<Location[]>([]);
-  const [form, setForm] = useState<FormState>(EMPTY);
+  const [form, setForm] = useState<FormState>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [locationsFailed, setLocationsFailed] = useState(false);
 
@@ -49,6 +57,8 @@ export const SessionForm = () => {
 
   const update = (change: Partial<FormState>) => setForm((prev) => ({ ...prev, ...change }));
 
+  const date = parse(form.date, "yyyy-MM-dd", new Date());
+
   const handleSubmit: ComponentProps<"form">["onSubmit"] = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -60,7 +70,7 @@ export const SessionForm = () => {
         time_out: form.timeOut,
         rating: form.rating,
       });
-      setForm(EMPTY);
+      setForm(emptyForm());
       alert("Session logged!");
     } catch (error) {
       const detail: unknown = axios.isAxiosError(error) && error.response?.data?.detail;
@@ -104,13 +114,24 @@ export const SessionForm = () => {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="date">What day did you surf?</Label>
-            <Input
-              id="date"
-              type="date"
-              required
-              value={form.date}
-              onChange={(e) => update({ date: e.target.value })}
-            />
+            <Popover.Root>
+              <Popover.Trigger asChild>
+                <Button id="date" type="button" variant="outline">
+                  {format(date, "PPP")}
+                </Button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content sideOffset={4} className="z-50 rounded-lg border shadow-md">
+                  <Calendar
+                    mode="single"
+                    required
+                    selected={date}
+                    defaultMonth={date}
+                    onSelect={(day) => update({ date: format(day, "yyyy-MM-dd") })}
+                  />
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
           </div>
           <TimeField
             id="time-in"

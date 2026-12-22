@@ -1,5 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { logIn, TEST_USER } from "./auth";
+
+// Opens a time field and turns each wheel up from its first option.
+async function pickTime(page: Page, field: RegExp, turns: Record<string, string[]>) {
+  await page.getByRole("button", { name: field }).click();
+  const picker = page.getByRole("group", { name: field });
+  for (const [wheel, keys] of Object.entries(turns)) {
+    for (const key of ["Home", ...keys]) {
+      await picker.getByRole("spinbutton", { name: wheel }).press(key);
+    }
+  }
+  await page.getByRole("button", { name: "Done" }).click();
+}
 
 // Signs in through the UI, then logs a session through the real API, database and Supabase Auth.
 test("logs a session", async ({ page, request }) => {
@@ -16,8 +28,8 @@ test("logs a session", async ({ page, request }) => {
   await page.getByRole("combobox", { name: /where'd ya surf/i }).click();
   await page.getByRole("option", { name: "Otter Rock" }).click();
   await page.getByLabel(/what day/i).fill("2026-12-01");
-  await page.getByLabel(/get in/i).fill("08:30");
-  await page.getByLabel(/get out/i).fill("10:00");
+  await pickTime(page, /get in/i, { Hours: Array(7).fill("ArrowUp"), Minutes: Array(6).fill("PageUp") });
+  await pickTime(page, /get out/i, { Hours: Array(9).fill("ArrowUp"), Minutes: [] });
   await page.getByRole("radio", { name: "4 stars" }).click();
 
   const saved = page.waitForResponse("**/api/sessions");

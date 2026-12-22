@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { createSession, getLocations, type Location } from "../api/sessions";
 import { StarRating } from "./StarRating";
+import { TimeField } from "./TimeField";
 
 interface FormState {
   locationId: string;
@@ -111,26 +112,20 @@ export const SessionForm = () => {
               onChange={(e) => update({ date: e.target.value })}
             />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="time-in">What time did you get in?</Label>
-            <Input
-              id="time-in"
-              type="time"
-              required
-              value={form.timeIn}
-              onChange={(e) => update({ timeIn: e.target.value })}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="time-out">What time did you get out?</Label>
-            <Input
-              id="time-out"
-              type="time"
-              required
-              value={form.timeOut}
-              onChange={(e) => update({ timeOut: e.target.value })}
-            />
-          </div>
+          <TimeField
+            id="time-in"
+            label="What time did you get in?"
+            hoursAgo={2}
+            value={form.timeIn}
+            onChange={(timeIn) => update({ timeIn })}
+          />
+          <TimeField
+            id="time-out"
+            label="What time did you get out?"
+            hoursAgo={0}
+            value={form.timeOut}
+            onChange={(timeOut) => update({ timeOut })}
+          />
           <fieldset className="grid gap-1.5">
             <legend className="mb-1.5 text-sm leading-none font-medium">
               How would you rate your session?
@@ -139,7 +134,7 @@ export const SessionForm = () => {
           </fieldset>
         </CardContent>
         <CardFooter>
-          <Button type="submit" className="w-full" disabled={saving}>
+          <Button type="submit" className="w-full" disabled={saving || !form.timeIn || !form.timeOut}>
             {saving ? "Saving..." : "Submit"}
           </Button>
         </CardFooter>

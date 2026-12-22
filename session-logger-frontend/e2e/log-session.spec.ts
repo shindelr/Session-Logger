@@ -10,7 +10,7 @@ async function pickTime(page: Page, field: RegExp, turns: Record<string, string[
       await picker.getByRole("spinbutton", { name: wheel }).press(key);
     }
   }
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.keyboard.press("Escape");
 }
 
 // Signs in through the UI, then logs a session through the real API, database and Supabase Auth.

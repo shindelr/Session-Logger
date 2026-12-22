@@ -16,7 +16,6 @@ async function pickTime(user: ReturnType<typeof userEvent.setup>, field: RegExp,
     within(picker).getByRole("spinbutton", { name: wheel }).focus();
     await user.keyboard(`{Home}${keys}`);
   }
-  await user.click(screen.getByRole("button", { name: "Done" }));
 }
 
 // Posts the filled-in form to the API with the user's token.
@@ -44,6 +43,26 @@ test("logs a session", async () => {
     { location_id: spot.id, ...session },
     { headers: { Authorization: "Bearer test-token" } },
   );
+});
+
+// Defaults to the last two hours, and closes a picker when another opens.
+test("opens time pickers at default times", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 1, 14, 30));
+  vi.spyOn(axios, "get").mockResolvedValue({ data: [spot] });
+  const user = userEvent.setup();
+  render(<LogNewSession />);
+  const timeIn = screen.getByRole("button", { name: /get in/i });
+  const timeOut = screen.getByRole("button", { name: /get out/i });
+
+  await user.click(timeIn);
+  expect(timeIn.textContent).toBe("12:30 PM");
+  await user.click(timeOut);
+  expect(timeOut.textContent).toBe("2:30 PM");
+  expect(screen.queryByRole("group", { name: /get in/i })).toBeNull();
+  await user.click(document.body);
+  expect(screen.queryByRole("group", { name: /get out/i })).toBeNull();
+  vi.useRealTimers();
 });
 
 // Tells the user when the spot list can't load.

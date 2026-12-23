@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { FORGOT_PASSWORD_PATH, HOME_PATH, SIGN_UP_PATH } from '@/config/paths'
+import { FORGOT_PASSWORD_PATH, HOME_PATH } from '@/config/paths'
 import { cn } from '@/lib/utils'
 import { safeNextPath } from '@/lib/safe-next-path'
 import { supabase } from '@/lib/supabase/client'
@@ -84,12 +84,6 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? 'Signing in...' : 'Sign in'}
               </Button>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{' '}
-              <a href={SIGN_UP_PATH} className="underline underline-offset-4">
-                Sign up
-              </a>
             </div>
           </form>
         </CardContent>

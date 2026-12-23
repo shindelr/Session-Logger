@@ -1,6 +1,6 @@
 import datetime as dt
 
-from sqlmodel import DateTime, Field, SQLModel
+from sqlmodel import DateTime, Field, SQLModel, UniqueConstraint
 
 
 class Reading(SQLModel):
@@ -26,6 +26,7 @@ class SessionReading(Reading, table=True):
     """Reading taken during a session."""
 
     __tablename__ = "session_readings"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (UniqueConstraint("session_id", "station_id", "time", name="session_readings_session_station_time_key"),)
 
     id: int | None = Field(default=None, primary_key=True)
     session_id: int = Field(foreign_key="sessions.id", index=True)

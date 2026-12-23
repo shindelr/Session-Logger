@@ -37,9 +37,8 @@ async def log(db_session: AsyncSession, body: dict[str, object], *down: str) -> 
 
 async def backfill(db_session: AsyncSession, upstream: httpx.MockTransport, now: datetime = NOW) -> None:
     """One pass of the worker."""
-    from services.backfill import backfill_sessions
-
     from clients.registry import build_clients
+    from services.backfill import backfill_sessions
 
     async with httpx.AsyncClient(transport=upstream) as http:
         await backfill_sessions(db_session, build_clients(http), now)
@@ -110,8 +109,26 @@ async def test_run_logs_attempted_and_updated(
     published, unpublished = [surf.id for surf in await sessions(db_session)]
 
     with caplog.at_level("INFO"):
-        await backfill(db_session, transport(), NOW + timedelta(days=1))
+        await backfill(db_session, transport(), NOW + timedelta(days=2))
 
     [record] = [r for r in caplog.records if r.message == "backfill"]
     assert (sorted(record.attempted), record.attempted_count) == ([published, unpublished], 2)
     assert (record.updated, record.updated_count) == ([published], 1)
+
+
+@pytest.mark.asyncio
+async def test_unexpected_error_skips_only_that_session(db_session: AsyncSession, form: dict[str, object]) -> None:
+    """The other session is still completed."""
+    await log(db_session, form, COOPS)
+    await log(db_session, form, COOPS)
+    requests: list[httpx.Request] = []
+
+    def fails_first_tide_request(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if [r.url.host for r in requests].count(COOPS) == 1 and request.url.host == COOPS:
+            raise RuntimeError("unexpected")
+        return noaa(request)
+
+    await backfill(db_session, httpx.MockTransport(fails_first_tide_request))
+
+    assert sorted(surf.needs_backfill for surf in await sessions(db_session)) == [False, True]

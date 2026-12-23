@@ -12,7 +12,7 @@ docker build -t session-logger .
 env_args=()
 [[ -f session-logger-backend/.env ]] && env_args=(--env-file session-logger-backend/.env)
 
-echo "App: http://localhost:5173  API: http://localhost:5001  Supabase Studio: http://localhost:54323"
+echo "App: http://localhost:5173  API: http://localhost:5001  Supabase Studio: http://localhost:54323  Mailpit: http://localhost:54324"
 docker run --rm -it \
   -p 5001:5001 -p 5173:5173 \
   --add-host=host.docker.internal:host-gateway \

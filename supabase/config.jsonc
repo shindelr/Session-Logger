@@ -286,6 +286,10 @@
         "invite": {
           "subject": "You have been invited",
           "content_path": "./supabase/templates/invite.html"
+        },
+        "recovery": {
+          "subject": "Change your password",
+          "content_path": "./supabase/templates/recovery.html"
         }
       },
 

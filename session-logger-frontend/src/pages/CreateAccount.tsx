@@ -18,6 +18,8 @@ const CreateAccount = () => {
   const [isLoading, setIsLoading] = useState(false);
   // The invite token works once, so a retry must not spend it again.
   const verified = useRef(false);
+  const recovery = params.get("type") === "recovery";
+  const title = recovery ? "Change password" : "Create account";
 
   const createAccount = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -29,14 +31,14 @@ const CreateAccount = () => {
 
     try {
       if (!verified.current) {
-        const { error } = await supabase.auth.verifyOtp({ token_hash: params.get("token_hash") ?? "", type: "invite" });
+        const { error } = await supabase.auth.verifyOtp({ token_hash: params.get("token_hash") ?? "", type: recovery ? "recovery" : "invite" });
         if (error) throw error;
         verified.current = true;
       }
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       await supabase.auth.signOut();
-      alert("Account created. Sign in to continue.");
+      alert(`${recovery ? "Password changed" : "Account created"}. Sign in to continue.`);
       location.href = LOGIN_PATH;
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
@@ -48,7 +50,7 @@ const CreateAccount = () => {
     <main className="flex justify-center p-4 sm:py-10">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="font-medium text-lg tracking-normal">Create account</CardTitle>
+          <CardTitle className="font-medium text-lg tracking-normal">{title}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={createAccount} className="flex flex-col gap-6">
@@ -60,7 +62,7 @@ const CreateAccount = () => {
             ))}
             {error && <p className="text-sm text-red-500">{error}</p>}
             <Button type="submit" className="w-full" disabled={isLoading}>
-              Create account
+              {title}
             </Button>
           </form>
         </CardContent>

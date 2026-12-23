@@ -50,6 +50,7 @@ export const SessionForm = () => {
   const [locations, setLocations] = useState<Location[]>([]);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const [locationsFailed, setLocationsFailed] = useState(false);
 
   useEffect(() => {
@@ -127,7 +128,7 @@ export const SessionForm = () => {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="date">What day did you surf?</Label>
-            <Popover.Root>
+            <Popover.Root open={dateOpen} onOpenChange={setDateOpen}>
               <Popover.Trigger asChild>
                 <Button id="date" type="button" variant="outline">
                   {format(date, "PPP")}
@@ -140,7 +141,10 @@ export const SessionForm = () => {
                     required
                     selected={date}
                     defaultMonth={date}
-                    onSelect={(day) => update({ date: format(day, "yyyy-MM-dd") })}
+                    onSelect={(day) => {
+                      update({ date: format(day, "yyyy-MM-dd") });
+                      setDateOpen(false);
+                    }}
                   />
                 </Popover.Content>
               </Popover.Portal>

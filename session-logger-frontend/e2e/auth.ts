@@ -19,7 +19,7 @@ function supabaseStatus() {
 
 /** Email a new user an invitation, and return their ID, address and link. */
 export async function invite(request: APIRequestContext) {
-  const { API_URL, SECRET_KEY, MAILPIT_URL } = supabaseStatus();
+  const { API_URL, SECRET_KEY } = supabaseStatus();
   const email = `invite-${Date.now()}@example.com`;
 
   const sent = await request.post(`${API_URL}/auth/v1/invite`, {
@@ -30,12 +30,18 @@ export async function invite(request: APIRequestContext) {
 
   const { id } = (await sent.json()) as { id: string };
 
+  return { id, email, link: await emailedLink(request, email) };
+}
+
+/** The link in the newest email to an address. */
+export async function emailedLink(request: APIRequestContext, email: string) {
+  const { MAILPIT_URL } = supabaseStatus();
   const found = await request.get(`${MAILPIT_URL}/api/v1/search`, { params: { query: `to:${email}` } });
   const { messages } = (await found.json()) as { messages: { ID: string }[] };
   const message = await request.get(`${MAILPIT_URL}/api/v1/message/${messages[0].ID}`);
   const { HTML } = (await message.json()) as { HTML: string };
   const link = HTML.match(/href="([^"]+)"/)![1].replaceAll("&amp;", "&");
-  return { id, email, link };
+  return link;
 }
 
 /** Remove a user from local Auth. */

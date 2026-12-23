@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { LOG_SESSION_PATH, LOGIN_PATH, SIGN_UP_PATH } from "../src/config/paths";
-import { deleteUser, GUARDED_PATHS, invite, logIn, signUp, TEST_USER } from "./auth";
+import { FORGOT_PASSWORD_PATH, LOG_SESSION_PATH, LOGIN_PATH, SIGN_UP_PATH } from "../src/config/paths";
+import { deleteUser, emailedLink, GUARDED_PATHS, invite, logIn, signUp, TEST_USER } from "./auth";
 
 // Opens a time field and turns each wheel up from its first option.
 async function pickTime(page: Page, field: RegExp, turns: Record<string, string[]>) {
@@ -110,21 +110,47 @@ test("opens the create account page from an invitation", async ({ page, request 
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
 
+// Fills the new password twice, submits, and accepts the notice that leads to login.
+async function setPassword(page: Page, password: string, button: string, message: RegExp) {
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  const notice = page.waitForEvent("dialog");
+  // Not awaited: the click waits on the dialog, which is accepted below.
+  const submitted = page.getByRole("button", { name: button }).click();
+  const dialog = await notice;
+  expect(dialog.message()).toMatch(message);
+  await dialog.accept();
+  await submitted;
+  await expect(page).toHaveURL(LOGIN_PATH);
+}
+
 // A new account can be created, then used to log in.
 test("creates an account and logs in with it", async ({ page, request }) => {
   const email = await openInvite(page, request);
   const password = "new-account-password";
 
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByLabel("Confirm password").fill(password);
-  const notice = page.waitForEvent("dialog");
-  // Not awaited: the click waits on the dialog, which is accepted below.
-  const submitted = page.getByRole("button", { name: "Create account" }).click();
-  const dialog = await notice;
-  expect(dialog.message()).toMatch(/account created/i);
-  await dialog.accept();
-  await submitted;
-  await expect(page).toHaveURL(LOGIN_PATH);
+  await setPassword(page, password, "Create account", /account created/i);
+
+  await signIn(page, { email, password });
+  await expect(page).toHaveURL(LOG_SESSION_PATH);
+});
+
+// A forgotten password is replaced through an emailed link.
+test("changes a forgotten password", async ({ page, request }) => {
+  const email = await openInvite(page, request);
+  await setPassword(page, "forgotten-password", "Create account", /account created/i);
+
+  await page.getByRole("link", { name: /forgot your password/i }).click();
+  await expect(page).toHaveURL(FORGOT_PASSWORD_PATH);
+  await page.getByLabel(/email/i).fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByText(/check your email/i)).toBeVisible();
+
+  const { pathname, search } = new URL(await emailedLink(request, email));
+  expect(pathname).toBe(SIGN_UP_PATH);
+  await page.goto(pathname + search);
+  const password = "changed-password";
+  await setPassword(page, password, "Change password", /password changed/i);
 
   await signIn(page, { email, password });
   await expect(page).toHaveURL(LOG_SESSION_PATH);

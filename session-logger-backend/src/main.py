@@ -1,16 +1,18 @@
 """FastAPI entry point."""
 
+import asyncio
 import logging
 import time
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI, Request, Response
 
 from logging_config import configure_logging, request_id
 from routers import locations, sessions
+from services.backfill import backfill_loop
 
 configure_logging()
 access_log = logging.getLogger("access")
@@ -18,10 +20,16 @@ access_log = logging.getLogger("access")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Share one HTTP client across requests."""
+    """Share one HTTP client and run the backfill worker."""
     async with httpx.AsyncClient(timeout=10) as http:
         app.state.http = http
-        yield
+        backfill = asyncio.create_task(backfill_loop(http), name="backfill")
+        try:
+            yield
+        finally:  # stop before the HTTP client closes
+            backfill.cancel()
+            with suppress(asyncio.CancelledError):
+                await backfill
 
 
 app = FastAPI(title="Session Logger", lifespan=lifespan)

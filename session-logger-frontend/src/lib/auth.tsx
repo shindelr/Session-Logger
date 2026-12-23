@@ -1,7 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
-import { LOG_SESSION_PATH, LOGIN_PATH, SIGN_UP_PATH } from "@/config/paths";
+import { FORGOT_PASSWORD_PATH, LOG_SESSION_PATH, LOGIN_PATH, SIGN_UP_PATH } from "@/config/paths";
 import { supabase } from "@/lib/supabase/client";
 
 /** Signed-in user's access token. */
@@ -20,6 +20,7 @@ export const RequireAuth = ({ children }: { children: ReactNode }) => {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  if (pathname === FORGOT_PASSWORD_PATH) return children;
   // Invited users have no session yet, so the emailed token lets them in.
   if (pathname === SIGN_UP_PATH) {
     return new URLSearchParams(search).has("token_hash") ? children : <Navigate to={LOGIN_PATH} replace />;

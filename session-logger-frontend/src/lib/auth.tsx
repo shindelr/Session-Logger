@@ -13,15 +13,17 @@ export const getAccessToken = async (): Promise<string | undefined> =>
 export const RequireAuth = ({ children }: { children: ReactNode }) => {
   // undefined until Supabase has read the stored session.
   const [session, setSession] = useState<Session | null>();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // Invited users have no session until they submit the create account form.
-  if (pathname === SIGN_UP_PATH) return children;
+  // Invited users have no session yet, so the emailed token lets them in.
+  if (pathname === SIGN_UP_PATH) {
+    return new URLSearchParams(search).has("token_hash") ? children : <Navigate to={LOGIN_PATH} replace />;
+  }
   if (session === undefined) return null;
   if (pathname === LOGIN_PATH) return session ? <Navigate to={LOG_SESSION_PATH} replace /> : children;
   return session ? children : <Navigate to={LOGIN_PATH} replace />;

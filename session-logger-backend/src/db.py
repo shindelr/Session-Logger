@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from dotenv import load_dotenv
 from sqlalchemy import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.pool import NullPool
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from local_db import LOCAL_HOSTS
@@ -20,7 +21,8 @@ def database_url() -> str:
     return url
 
 
-engine: AsyncEngine = create_async_engine(database_url())
+# No pool: each serverless instance would otherwise hold idle connections against the Supabase pooler.
+engine: AsyncEngine = create_async_engine(database_url(), poolclass=NullPool)
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:

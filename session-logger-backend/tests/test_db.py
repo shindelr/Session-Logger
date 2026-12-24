@@ -1,5 +1,6 @@
 import pytest
 from sqlalchemy import make_url
+from sqlalchemy.pool import NullPool
 
 from local_db import LOCAL_HOSTS, local_url
 
@@ -37,3 +38,10 @@ def test_remote_url_is_refused_outside_production(monkeypatch: pytest.MonkeyPatc
 
     with pytest.raises(RuntimeError):
         database_url()
+
+
+def test_engine_does_not_pool_connections() -> None:
+    """Serverless instances must not hold idle connections against the Supabase pooler."""
+    from db import engine
+
+    assert isinstance(engine.pool, NullPool)

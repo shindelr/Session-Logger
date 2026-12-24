@@ -36,6 +36,7 @@ Backend `session-logger-backend/src/`, organized by layer:
 - [main.py](session-logger-backend/src/main.py): FastAPI app. Lifespan opens one shared `httpx.AsyncClient`.
 - `routers/`: `GET /locations` (dropdown options), `POST /sessions` (validates `SurfSessionCreate`, returns 201).
 - `services/log_session.py`: converts the form's local times to UTC using the spot's timezone (`timezonefinder`), fetches all of the spot's stations concurrently, saves the session with every reading. A failed station sets `needs_backfill`.
+- `services/backfill.py`: refetches flagged sessions ended 30 min to 45 days ago. `python -m services.backfill` runs once; `.github/workflows/backfill.yml` runs it hourly (`:07`) against the `DATABASE_URL` secret.
 - `clients/`: NDBC and CO-OPS clients. Contract in `clients/__init__.py`: `await client(station_id, start, end)` returns `list[Reading]` (UTC, metric) or raises `StationUnavailable`. `registry.py` maps `Station.api` to a client; URLs and fields in `apis.json`.
 - `models/`: SQLModel tables (`locations`, `stations`, `sessions`, `session_readings`) and input validation.
 - `seed/seed.json`: source of truth for starter stations and spots.
@@ -51,4 +52,4 @@ Frontend: React 19 + react-router + Tailwind + shadcn. Pages in `src/pages`, rou
 - `./db.sh` migrates and seeds the database. Run after a fresh Supabase start, a new migration, or a `seed.json` edit.
 - Supabase Studio on :54323. `npx supabase stop` to stop.
 
-No CI/CD or deployment currently.
+CI in `.github/workflows/ci.yml`. No deployment currently.

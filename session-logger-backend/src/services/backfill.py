@@ -15,7 +15,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from clients import Client
 from clients.registry import build_clients
 from db import engine
-from logging_config import request_id
+from logging_config import configure_logging, request_id
 from models import Location, SessionReading, Station, SurfSession
 from services.log_session import fetch_readings, session_readings
 
@@ -61,16 +61,23 @@ async def backfill_sessions(db_session: AsyncSession, clients: Mapping[str, Clie
     logger.info("backfill", extra={"attempted": attempted, "updated": updated, **counts})
 
 
-async def backfill_loop(
-    http: httpx.AsyncClient, interval: timedelta = timedelta(hours=1), now: Callable[[], datetime] = lambda: datetime.now(UTC)
-) -> None:
-    """Backfill at startup, then every interval."""
-    clients = build_clients(http)
-    while True:
-        request_id.set(uuid4().hex)  # groups one run's logs
-        try:
-            async with AsyncSession(engine) as db_session:
-                await backfill_sessions(db_session, clients, now())
-        except Exception:
-            logger.exception("backfill run failed")
-        await asyncio.sleep(interval.total_seconds())
+async def run_backfill(http: httpx.AsyncClient, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
+    """One backfill run. Errors propagate so the job fails."""
+    request_id.set(uuid4().hex)  # groups the run's logs
+    try:
+        async with AsyncSession(engine) as db_session:
+            await backfill_sessions(db_session, build_clients(http), now())
+    except Exception:
+        logger.exception("backfill run failed")
+        raise
+
+
+async def main() -> None:
+    """Entry point for the hourly job."""
+    configure_logging()
+    async with httpx.AsyncClient(timeout=10) as http:
+        await run_backfill(http)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

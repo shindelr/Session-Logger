@@ -1,7 +1,4 @@
 # ruff: noqa: F811 (tests take the imported fixture as an argument)
-import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
 import httpx
@@ -12,8 +9,7 @@ from test_log_session import saved_readings
 from test_sessions_route import END, form, noaa  # noqa: F401 (form is a fixture)
 
 from clients import APIS
-from logging_config import request_id
-from models import SessionReading, SurfSession, SurfSessionCreate
+from models import SurfSession, SurfSessionCreate
 
 NOW = END + timedelta(hours=1)
 NDBC, COOPS = (httpx.URL(APIS[api]["url"]).host for api in ("ndbc", "coops"))
@@ -138,81 +134,18 @@ async def test_unexpected_error_skips_only_that_session(db_session: AsyncSession
     assert sorted(surf.needs_backfill for surf in await sessions(db_session)) == [False, True]
 
 
-@asynccontextmanager
-async def running_loop(upstream: httpx.MockTransport) -> AsyncIterator[None]:
-    """The worker on a very short interval."""
-    from services.backfill import backfill_loop
-
-    async with httpx.AsyncClient(transport=upstream) as http:
-        task = asyncio.create_task(backfill_loop(http, timedelta(milliseconds=50), now=lambda: NOW))
-        try:
-            yield
-        finally:
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
-
-
-async def until(condition: Callable[[], Awaitable[bool]]) -> None:
-    """Wait for the worker, up to a few seconds."""
-    async with asyncio.timeout(5):
-        while not await condition():
-            await asyncio.sleep(0.01)
-
-
-async def is_complete(db_session: AsyncSession) -> bool:
-    """Whether the only session has lost its flag."""
-    await db_session.rollback()  # see the worker's commits
-    [surf] = await sessions(db_session)
-    return not surf.needs_backfill
-
-
 @pytest.mark.asyncio
-async def test_loop_retries_until_the_session_is_complete(db_session: AsyncSession, form: dict[str, object]) -> None:
-    """It runs at once, then again after the interval, with a new log ID each run."""
+async def test_run_completes_the_session(db_session: AsyncSession, form: dict[str, object]) -> None:
+    """The entry point the hourly job calls."""
+    from services.backfill import run_backfill
+
     await log(db_session, form, COOPS)
-    run_ids: list[str | None] = []
+    await log(db_session, form)
 
-    def tide_recovers(request: httpx.Request) -> httpx.Response:
-        if request.url.host != COOPS:
-            return noaa(request)
-        run_ids.append(request_id.get())
-        return httpx.Response(503) if len(run_ids) == 1 else noaa(request)
+    async with httpx.AsyncClient(transport=transport()) as http:
+        await run_backfill(http, now=lambda: NOW)
 
-    async with running_loop(httpx.MockTransport(tide_recovers)):
-        await until(lambda: is_complete(db_session))
-
-    first, second = run_ids
-    assert first and second and first != second
-
-
-@pytest.mark.asyncio
-async def test_failed_run_does_not_stop_the_loop(
-    db_session: AsyncSession, form: dict[str, object], caplog: pytest.LogCaptureFixture
-) -> None:
-    """The database rejects one run, and a later run succeeds."""
-    await log(db_session, form, COOPS)
-    table = SessionReading.__table__  # pyright: ignore[reportAttributeAccessIssue]
-    await (await db_session.connection()).run_sync(table.drop)
-    await db_session.commit()
-
-    async def has_failed() -> bool:
-        return any(r.message == "backfill run failed" for r in caplog.records)
-
-    async with running_loop(transport()):
-        await until(has_failed)
-        await (await db_session.connection()).run_sync(table.create)
-        await db_session.commit()
-        await until(lambda: is_complete(db_session))
-
-
-@pytest.mark.asyncio
-async def test_app_runs_the_loop_until_shutdown(db_session: AsyncSession) -> None:
-    """Startup creates the task and shutdown cancels it."""
-    from main import app
-
-    async with app.router.lifespan_context(app):
-        [task] = [t for t in asyncio.all_tasks() if t.get_name() == "backfill"]
-        assert not task.done()
-
-    assert task.cancelled()
+    await db_session.rollback()  # see the run's commit
+    late, on_time = await sessions(db_session)
+    assert not late.needs_backfill
+    assert await saved_readings(db_session, late) == await saved_readings(db_session, on_time)

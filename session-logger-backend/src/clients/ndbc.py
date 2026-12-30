@@ -29,7 +29,7 @@ class NdbcClient:
             readings: list[Reading] = []
             newest: datetime | None = None
             for row in rows:
-                values = dict(zip(names, row.split()))
+                values = dict(zip(names, row.split(), strict=False))
                 year, month, day, hour, minute = (int(values[k]) for k in ("YY", "MM", "DD", "hh", "mm"))
                 time = datetime(year, month, day, hour, minute, tzinfo=UTC)
                 newest = newest or time

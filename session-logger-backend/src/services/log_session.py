@@ -37,7 +37,7 @@ async def fetch_readings(
             return None
 
     results = await asyncio.gather(*(fetch(station) for station in stations))
-    readings = {station.id: rows for station, rows in zip(stations, results) if station.id is not None and rows is not None}
+    readings = {station.id: rows for station, rows in zip(stations, results, strict=True) if station.id is not None and rows is not None}
     return readings, None not in results
 
 

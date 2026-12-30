@@ -57,7 +57,7 @@ def test_upgrade_creates_tables(empty_db: None) -> None:
 
     command.upgrade(Config(ALEMBIC_INI), "head")
 
-    assert APP_TABLES <= asyncio.run(run_on_test_db(list_tables))
+    assert asyncio.run(run_on_test_db(list_tables)) >= APP_TABLES
 
 
 def test_downgrade_removes_tables(empty_db: None) -> None:

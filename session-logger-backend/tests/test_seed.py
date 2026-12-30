@@ -6,7 +6,7 @@ import pytest
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from models import STATION_ROLES, Location, Station
+from models import STATION_COLUMNS, Location, Station
 
 SEED_DATA = json.loads((Path(__file__).parents[1] / "src" / "seed" / "seed.json").read_text())
 
@@ -24,7 +24,7 @@ async def read_db(session: AsyncSession) -> dict[str, list[dict[str, Any]]]:
                 "spot_name": spot.spot_name,
                 "lat": spot.lat,
                 "long": spot.long,
-                **{f"{role}_station": station_ids[getattr(spot, f"{role}_station_id")] for role in STATION_ROLES},
+                **{f"{role}_station": station_ids[getattr(spot, column)] for role, column in STATION_COLUMNS.items()},
             }
             for spot in locations
         ],

@@ -9,24 +9,27 @@
       "spot_name": "Agate Beach",
       "lat": 44.674131,
       "long": -124.063319,
-      "swell_and_wind_station": "46050",
       "temp_station": "46097",
+      "swell_station": "46050",
+      "wind_station": "46050",
       "tide_station": "9435380"
     },
     {
       "spot_name": "Otter Rock",
       "lat": 44.746325,
       "long": -124.062164,
-      "swell_and_wind_station": "46050",
       "temp_station": "46097",
+      "swell_station": "46050",
+      "wind_station": "46050",
       "tide_station": "9435380"
     },
     {
       "spot_name": "South Beach",
       "lat": 44.600865,
       "long": -124.066266,
-      "swell_and_wind_station": "46050",
       "temp_station": "46097",
+      "swell_station": "46050",
+      "wind_station": "46050",
       "tide_station": "9435380"
     }
   ]

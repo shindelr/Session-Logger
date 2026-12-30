@@ -44,11 +44,11 @@ async def save_agate_beach(db_session: AsyncSession) -> int:
 @pytest.mark.asyncio
 async def test_location_links_to_its_four_stations(db_session: AsyncSession) -> None:
     """Each role points at its station."""
-    from models import STATION_ROLES, Location, Station
+    from models import STATION_COLUMNS, Location, Station
 
     location = await db_session.get_one(Location, await save_agate_beach(db_session))
 
-    stations = [await db_session.get_one(Station, getattr(location, f"{role}_station_id")) for role in STATION_ROLES]
+    stations = [await db_session.get_one(Station, getattr(location, column)) for column in STATION_COLUMNS.values()]
     assert [s.station_id for s in stations] == ["46097", "46050", "46050", "9435380"]
     assert [s.api for s in stations] == ["ndbc", "ndbc", "ndbc", "coops"]
     assert (stations[1].organization, stations[1].lat, stations[1].long) == ("NDBC", 44.679, -124.535)

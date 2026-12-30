@@ -61,8 +61,7 @@ async def log_session(
     end = datetime.combine(end_date, form.time_out, timezone).astimezone(UTC)
 
     surf = SurfSession.model_validate(form, update={"started_at": start, "ended_at": end, "user_id": user_id})
-    station_ids = (location.swell_and_wind_station_id, location.temp_station_id, location.tide_station_id)
-    stations = (await db_session.exec(select(Station).where(col(Station.id).in_(station_ids)))).all()
+    stations = (await db_session.exec(select(Station).where(col(Station.id).in_(location.station_ids)))).all()
     readings, complete = await fetch_readings(stations, start, end, clients)
     surf.needs_backfill = not complete
 

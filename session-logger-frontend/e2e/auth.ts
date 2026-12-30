@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { expect, type APIRequestContext } from "@playwright/test";
-import { HOME_PATH, LOG_SESSION_PATH } from "../src/config/paths";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { HOME_PATH, LOG_SESSION_PATH, LOGIN_PATH } from "../src/config/paths";
 
 // Local Supabase only.
 export const TEST_USER = { email: "e2e@example.com", password: "local-e2e-password" };
@@ -71,4 +71,12 @@ export async function logIn(request: APIRequestContext): Promise<{ token: string
   expect(response.status(), await response.text()).toBe(200);
   const { access_token, user } = (await response.json()) as { access_token: string; user: { id: string } };
   return { token: access_token, userId: user.id };
+}
+
+/** Sign a user, by default the test user, in through the UI. */
+export async function signIn(page: Page, user = TEST_USER) {
+  await page.goto(LOGIN_PATH);
+  await page.getByLabel(/email/i).fill(user.email);
+  await page.getByLabel(/password/i).fill(user.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
 }

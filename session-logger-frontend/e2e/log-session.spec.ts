@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { FORGOT_PASSWORD_PATH, LOG_SESSION_PATH, LOGIN_PATH, SIGN_UP_PATH } from "../src/config/paths";
-import { deleteUser, emailedLink, GUARDED_PATHS, invite, logIn, signUp, TEST_USER } from "./auth";
+import { deleteUser, emailedLink, GUARDED_PATHS, invite, logIn, signIn, signUp } from "./auth";
 
 // Opens a time field and turns each wheel up from its first option.
 async function pickTime(page: Page, field: RegExp, turns: Record<string, string[]>) {
@@ -12,14 +12,6 @@ async function pickTime(page: Page, field: RegExp, turns: Record<string, string[
     }
   }
   await page.keyboard.press("Escape");
-}
-
-// Signs a user, by default the test user, in through the UI.
-async function signIn(page: Page, user = TEST_USER) {
-  await page.goto(LOGIN_PATH);
-  await page.getByLabel(/email/i).fill(user.email);
-  await page.getByLabel(/password/i).fill(user.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 // Signed-out visitors land on the login page.

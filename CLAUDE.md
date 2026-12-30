@@ -52,4 +52,4 @@ Frontend: React 19 + react-router + Tailwind + shadcn. Pages in `src/pages`, rou
 - `./db.sh` migrates and seeds the database. Run after a fresh Supabase start, a new migration, or a `seed.json` edit.
 - Supabase Studio on :54323. `npx supabase stop` to stop.
 
-CI in `.github/workflows/ci.yml`. No deployment currently.
+CI in `.github/workflows/ci.yml`. Frontend and backend deploy to Vercel. `.github/workflows/migrate.yml` runs `alembic upgrade head` against the `DATABASE_URL` secret when a push to main changes `session-logger-backend/alembic/`. Vercel doesn't wait for it.

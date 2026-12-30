@@ -16,7 +16,7 @@ from clients import Client
 from clients.registry import build_clients
 from db import engine
 from logging_config import configure_logging, request_id
-from models import Location, SessionReading, Station, SurfSession
+from models import STATION_COLUMNS, Location, SessionReading, Station, SurfSession
 from services.log_session import fetch_readings, session_readings
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ MAX_AGE = timedelta(days=45)  # about what NDBC's realtime files keep
 
 async def backfill_sessions(db_session: AsyncSession, clients: Mapping[str, Client], now: datetime) -> None:
     """Refetch flagged sessions with one select, insert and update."""
-    station_ids = (col(Location.swell_and_wind_station_id), col(Location.temp_station_id), col(Location.tide_station_id))
+    station_ids = [col(getattr(Location, column)) for column in STATION_COLUMNS.values()]
     query = (
         select(SurfSession.id, SurfSession.started_at, SurfSession.ended_at, Station)
         .join(Location, col(Location.id) == SurfSession.location_id)

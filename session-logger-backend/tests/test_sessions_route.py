@@ -12,7 +12,14 @@ from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from test_auth import PUBLISHABLE_KEY, SUPABASE_URL, TOKEN, USER_ID, supabase_auth
 
-from models import Location, SessionReading, Station, SurfSession, auth_users
+from models import (
+    STATION_ROLES,
+    Location,
+    SessionReading,
+    Station,
+    SurfSession,
+    auth_users,
+)
 from seed.seed import SEED_FILE, seed
 from services.location_timezone import location_timezone
 
@@ -96,7 +103,7 @@ async def test_logs_session_with_readings_from_every_station(
         .group_by(Station.station_id)
     )
     counts = dict((await db_session.exec(query)).all())
-    stations = {SPOT[key] for key in ("swell_and_wind_station", "temp_station", "tide_station")}
+    stations = {SPOT[f"{role}_station"] for role in STATION_ROLES}
     assert set(counts) == stations
 
 

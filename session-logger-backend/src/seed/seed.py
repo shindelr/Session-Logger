@@ -8,7 +8,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from db import engine
-from models import Location, Station
+from models import STATION_COLUMNS, Location, Station
 
 SEED_FILE = Path(__file__).with_name("seed.json")
 
@@ -28,8 +28,8 @@ async def seed(session: AsyncSession) -> None:
     spot_ids = dict((await session.exec(select(Location.spot_name, Location.id))).all())
     for row in data["locations"]:
         row["id"] = spot_ids.get(row["spot_name"])
-        for key in ("swell_and_wind_station", "temp_station", "tide_station"):
-            row[f"{key}_id"] = station_ids[row.pop(key)]
+        for role, column in STATION_COLUMNS.items():
+            row[column] = station_ids[row.pop(f"{role}_station")]
         await session.merge(Location.model_validate(row))
 
     await session.commit()

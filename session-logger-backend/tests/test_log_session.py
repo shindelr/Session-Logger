@@ -7,6 +7,7 @@ from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from models import (
+    STATION_ROLES,
     Location,
     Reading,
     SessionReading,
@@ -17,9 +18,7 @@ from models import (
 from seed.seed import SEED_FILE, seed
 
 SPOT = json.loads(SEED_FILE.read_text())["locations"][0]
-SWELL_STATION, TEMP_STATION, TIDE_STATION = (
-    SPOT[key] for key in ("swell_and_wind_station", "temp_station", "tide_station")
-)
+TEMP_STATION, SWELL_STATION, WIND_STATION, TIDE_STATION = (SPOT[f"{role}_station"] for role in STATION_ROLES)
 
 START = datetime(2026, 12, 10, 23, 30, tzinfo=UTC)
 MIDDLE = datetime(2026, 12, 11, 0, 10, tzinfo=UTC)
@@ -61,12 +60,12 @@ class StubClient:
 
     def __init__(self) -> None:
         self.down = False
-        self.calls: set[tuple[str, datetime, datetime]] = set()
+        self.calls: list[tuple[str, datetime, datetime]] = []
 
     async def __call__(self, station_id: str, start: datetime, end: datetime) -> list[Reading]:
         from clients import StationUnavailable
 
-        self.calls.add((station_id, start, end))
+        self.calls.append((station_id, start, end))
         if self.down:
             raise StationUnavailable(station_id)
         return READINGS[station_id]
@@ -140,8 +139,22 @@ async def test_stations_go_to_the_right_client(
 
     await log_session(form, db_session, clients)
 
-    assert clients["ndbc"].calls == {(SWELL_STATION, START, END), (TEMP_STATION, START, END)}
-    assert clients["coops"].calls == {(TIDE_STATION, START, END)}
+    assert sorted(clients["ndbc"].calls) == sorted([(SWELL_STATION, START, END), (TEMP_STATION, START, END)])
+    assert clients["coops"].calls == [(TIDE_STATION, START, END)]
+
+
+@pytest.mark.asyncio
+async def test_shared_station_is_fetched_once(
+    db_session: AsyncSession, form: SurfSessionCreate, clients: dict[str, StubClient]
+) -> None:
+    """Swell and wind on one buoy cost one fetch, which brings both datasets."""
+    from services.log_session import log_session
+
+    assert WIND_STATION == SWELL_STATION  # seed.json's spot shares a buoy
+
+    await log_session(form, db_session, clients)
+
+    assert [call[0] for call in clients["ndbc"].calls].count(SWELL_STATION) == 1
 
 
 @pytest.mark.asyncio

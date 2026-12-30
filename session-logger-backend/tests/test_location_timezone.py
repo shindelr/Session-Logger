@@ -1,6 +1,6 @@
 import pytest
 
-from models import Location
+from models import STATION_ROLES, Location
 
 
 @pytest.mark.parametrize(
@@ -19,9 +19,7 @@ def test_timezone_comes_from_coordinates(lat: float, long: float, expected: str)
         spot_name="Spot",
         lat=lat,
         long=long,
-        swell_and_wind_station_id=1,
-        temp_station_id=1,
-        tide_station_id=1,
+        **{f"{role}_station_id": 1 for role in STATION_ROLES},
     )
 
     assert location_timezone(spot).key == expected
